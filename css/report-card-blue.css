@@ -1,0 +1,143 @@
+/* ============================================================
+   Report card — light blue theme
+   Load this AFTER styles.css (see reports/report-card.html).
+   It only changes colours/decoration; layout and sizes still
+   come from styles.css. To remove the theme, delete the
+   <link> line that loads this file.
+   ============================================================ */
+
+:root {
+  --rc-blue-50:  #f2f8fd;
+  --rc-blue-100: #e3f1fb;
+  --rc-blue-200: #cfe6f7;
+  --rc-blue-300: #a9d2f0;
+  --rc-blue-500: #3d8bd0;
+  --rc-blue-700: #2f78b7;
+  --rc-navy:     #1b4b78;
+}
+
+/* Everything on the card prints with its colours (browsers
+   drop backgrounds when printing unless told otherwise). */
+.report-card,
+.report-card * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* The page behind the card (screen only — printing stays white) */
+body {
+  background: #eef5fb;
+}
+
+.report-card {
+  border: 1px solid var(--rc-blue-300);
+  border-radius: 8px;
+}
+
+/* ---------- School header ---------- */
+.report-card .school-header {
+  background: linear-gradient(180deg, var(--rc-blue-100) 0%, var(--rc-blue-50) 100%);
+  border: 1px solid var(--rc-blue-300);
+  border-top: 3px solid var(--rc-blue-500);
+  border-radius: 6px;
+  padding: 3px 12px 3px 12px;
+  margin-bottom: 8px;
+}
+
+.report-card .school-name {
+  color: var(--rc-navy);
+}
+
+.report-card .school-address,
+.report-card .school-contact,
+.report-card .school-email {
+  color: var(--rc-navy);
+}
+
+.report-card .school-motto {
+  color: var(--rc-blue-700);
+}
+
+/* ---------- Title band ---------- */
+.report-card .report-title {
+  background: var(--rc-blue-200);
+  color: var(--rc-navy);
+  border-radius: 4px;
+  padding: 2px 10px;
+  margin-bottom: 8px;
+}
+
+/* ---------- Student details ---------- */
+.report-card .report-student-info {
+  background: var(--rc-blue-50);
+  border: 1px solid var(--rc-blue-200);
+  border-radius: 6px;
+  padding: 2px 12px;
+  margin-bottom: 12px;
+}
+
+.report-card .report-student-info .label {
+  color: var(--rc-blue-700);
+  font-weight: 600;
+}
+
+/* ---------- Results table ---------- */
+.report-card table.report-results {
+  border-collapse: collapse;
+  border: 1px solid var(--rc-blue-300);
+}
+
+.report-card table.report-results th {
+  background: var(--rc-blue-200);
+  color: var(--rc-navy);
+  border: 1px solid var(--rc-blue-300);
+}
+
+.report-card table.report-results td {
+  border: 1px solid var(--rc-blue-200);
+}
+
+.report-card table.report-results tbody tr:nth-child(even) td {
+  background: var(--rc-blue-50);
+}
+
+/* Grade column stands out */
+.report-card table.report-results td:nth-child(5) {
+  font-weight: 700;
+  color: var(--rc-navy);
+}
+
+/* ---------- Next term ---------- */
+.report-card .report-next-term {
+  color: var(--rc-navy);
+  border-left: 4px solid var(--rc-blue-500);
+  padding-left: 8px;
+}
+
+/* ---------- Grading scale ---------- */
+.report-card .grading-key {
+  background: var(--rc-blue-100);
+  border: 1px solid var(--rc-blue-300);
+  border-radius: 4px;
+  color: var(--rc-navy);
+}
+
+.report-card .grading-key strong {
+  color: var(--rc-navy);
+}
+
+/* ---------- Comments and signature ---------- */
+.report-card .report-comments .comment-label {
+  color: var(--rc-blue-700);
+  font-weight: 600;
+}
+
+/* Keep the writing lines clearly visible for handwriting */
+.report-card .report-comments .handwritten-line {
+  border-bottom-color: var(--rc-blue-700);
+}
+
+.report-card .report-signature .sig-line {
+  border-top-color: var(--rc-navy);
+  color: var(--rc-navy);
+}

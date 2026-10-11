@@ -27,6 +27,24 @@
         <input type="password" id="password" autocomplete="current-password" required />
       </div>
       <button type="submit" class="primary" id="submitBtn">Sign in</button>
+      <p style="text-align:center;margin:14px 0 0 0;">
+        <button type="button" class="text-link" id="forgotBtn">Forgot password?</button>
+      </p>
+    </form>
+
+    <form id="resetForm" novalidate style="display:none;">
+      <p style="font-size:0.88rem;color:var(--ink-soft);margin:0 0 16px 0;">
+        Enter your email and we'll send you a link to choose a new password.
+        If you can't get emails, ask your administrator to reset it for you.
+      </p>
+      <div class="field">
+        <label for="resetEmail">Email</label>
+        <input type="email" id="resetEmail" autocomplete="username" required />
+      </div>
+      <button type="submit" class="primary" id="resetBtn">Send reset link</button>
+      <p style="text-align:center;margin:14px 0 0 0;">
+        <button type="button" class="text-link" id="backToLoginBtn">Back to sign in</button>
+      </p>
     </form>
   </div>
 </div>
@@ -43,6 +61,53 @@
 
   function showError(message) {
     alertBox.innerHTML = `<div class="alert error">${message}</div>`;
+  }
+
+  // ---- Forgot password ----
+  const resetForm = document.getElementById("resetForm");
+  const resetBtn = document.getElementById("resetBtn");
+
+  document.getElementById("forgotBtn").addEventListener("click", () => {
+    alertBox.innerHTML = "";
+    document.getElementById("resetEmail").value = document.getElementById("email").value.trim();
+    form.style.display = "none";
+    resetForm.style.display = "block";
+  });
+  document.getElementById("backToLoginBtn").addEventListener("click", () => {
+    alertBox.innerHTML = "";
+    resetForm.style.display = "none";
+    form.style.display = "block";
+  });
+
+  resetForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    alertBox.innerHTML = "";
+    const email = document.getElementById("resetEmail").value.trim();
+    if (!email) { showError("Please enter your email address."); return; }
+
+    resetBtn.disabled = true;
+    resetBtn.textContent = "Sending…";
+
+    // The link in the email brings the person to reset-password.html (same folder as this page).
+    const redirectTo = new URL("reset-password.html", window.location.href).href;
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+
+    resetBtn.disabled = false;
+    resetBtn.textContent = "Send reset link";
+
+    if (error) {
+      showError(error.status === 429
+        ? "Too many requests. Please wait a few minutes and try again, or ask your administrator to reset your password."
+        : "Couldn't send the reset email. Please try again, or ask your administrator to reset your password.");
+      return;
+    }
+    // Same message whether or not the email has an account (so it can't be used to look people up).
+    alertBox.innerHTML = `<div class="alert success">If that email has an account, a reset link is on its way. Check your inbox (and spam folder).</div>`;
+  });
+
+  // Shown after a successful password change.
+  if (new URLSearchParams(window.location.search).get("reset") === "1") {
+    alertBox.innerHTML = `<div class="alert success">Your password was changed. Please sign in with the new one.</div>`;
   }
 
   // If already signed in, skip straight to the right dashboard.

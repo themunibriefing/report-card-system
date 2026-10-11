@@ -2,6 +2,7 @@ let currentProfile = null;
 let allYears = [];
 let currentYearId = null;
 let currentTerms = [];
+let editingTermId = null; // which term's name is being renamed right now
 
 const tableBody = document.getElementById("tableBody");
 const alertBox = document.getElementById("alertBox");
@@ -107,6 +108,7 @@ yearForm.addEventListener("submit", async (e) => {
 async function openTerms(yearId) {
   currentYearId = yearId;
   const year = allYears.find((y) => y.id === yearId);
+  editingTermId = null;
   document.getElementById("termsTitle").textContent = `Terms — ${year.year}`;
   termsAlert.innerHTML = "";
   termForm.reset();
@@ -117,7 +119,7 @@ async function openTerms(yearId) {
 async function loadTerms() {
   const { data, error } = await supabaseClient
     .from("terms")
-    .select("id, name, is_current")
+    .select("id, name, is_current, next_term_begins")
     .eq("academic_year_id", currentYearId)
     .order("name");
 
@@ -131,22 +133,75 @@ async function loadTerms() {
 
 function renderTerms() {
   if (currentTerms.length === 0) {
-    termsBody.innerHTML = `<tr><td colspan="3"><div class="empty-state">No terms yet for this year.</div></td></tr>`;
+    termsBody.innerHTML = `<tr><td colspan="4"><div class="empty-state">No terms yet for this year.</div></td></tr>`;
     return;
   }
   termsBody.innerHTML = currentTerms
-    .map(
-      (t) => `
+    .map((t) => {
+      const nameCell =
+        editingTermId === t.id
+          ? `<input type="text" id="renameInput" value="${escapeHtml(t.name)}" style="padding:6px 8px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-body);font-size:0.88rem;width:120px;" />
+             <button class="text-link" data-rename-save="${t.id}">Save</button>
+             <button class="text-link" data-rename-cancel="${t.id}">Cancel</button>`
+          : `${escapeHtml(t.name)} <button class="text-link" data-rename="${t.id}">Rename</button>`;
+      return `
     <tr>
-      <td>${escapeHtml(t.name)}</td>
+      <td>${nameCell}</td>
       <td>${t.is_current ? '<span class="badge active">Current</span>' : `<button class="text-link" data-term-current="${t.id}">Set as current</button>`}</td>
+      <td><input type="date" value="${t.next_term_begins || ""}" data-next-term="${t.id}" style="padding:6px 8px;border:1px solid var(--border);border-radius:4px;font-family:var(--font-body);font-size:0.85rem;" /></td>
       <td></td>
-    </tr>`
-    )
+    </tr>`;
+    })
     .join("");
+
+  const input = document.getElementById("renameInput");
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+async function saveRename(id) {
+  const input = document.getElementById("renameInput");
+  const name = input ? input.value.trim() : "";
+  termsAlert.innerHTML = "";
+  if (!name) {
+    termsAlert.innerHTML = `<div class="alert error">The term name can't be empty.</div>`;
+    return;
+  }
+  const { error } = await supabaseClient.from("terms").update({ name }).eq("id", id);
+  if (error) {
+    termsAlert.innerHTML = `<div class="alert error">${escapeHtml(
+      error.code === "23505" ? "Another term in this year already has that name." : error.message
+    )}</div>`;
+    return;
+  }
+  editingTermId = null;
+  await loadTerms();
 }
 
 termsBody.addEventListener("click", async (e) => {
+  const renameId = e.target.dataset.rename;
+  const saveId = e.target.dataset.renameSave;
+  const cancelId = e.target.dataset.renameCancel;
+
+  if (renameId) {
+    editingTermId = renameId;
+    termsAlert.innerHTML = "";
+    renderTerms();
+    return;
+  }
+  if (cancelId) {
+    editingTermId = null;
+    termsAlert.innerHTML = "";
+    renderTerms();
+    return;
+  }
+  if (saveId) {
+    await saveRename(saveId);
+    return;
+  }
+
   const id = e.target.dataset.termCurrent;
   if (!id) return;
   await supabaseClient.from("terms").update({ is_current: false }).eq("academic_year_id", currentYearId);
@@ -181,4 +236,26 @@ termForm.addEventListener("submit", async (e) => {
 document.getElementById("closeTermsBtn").addEventListener("click", async () => {
   termsDialog.close();
   await loadYears();
+});
+
+termsBody.addEventListener("change", async (e) => {
+  const id = e.target.dataset.nextTerm;
+  if (!id) return;
+  const { error } = await supabaseClient
+    .from("terms")
+    .update({ next_term_begins: e.target.value || null })
+    .eq("id", id);
+  if (error) termsAlert.innerHTML = `<div class="alert error">${escapeHtml(error.message)}</div>`;
+});
+
+termsBody.addEventListener("keydown", async (e) => {
+  if (e.target.id !== "renameInput") return;
+  if (e.key === "Enter") {
+    e.preventDefault();
+    await saveRename(editingTermId);
+  } else if (e.key === "Escape") {
+    e.preventDefault(); // don't also close the whole dialog
+    editingTermId = null;
+    renderTerms();
+  }
 });

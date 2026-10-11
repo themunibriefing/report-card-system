@@ -44,6 +44,7 @@ function renderTable(rows) {
       <td>
         <button class="text-link" data-edit="${s.id}">Edit</button>
         <button class="text-link ${s.is_active ? "danger" : ""}" data-toggle="${s.id}">${s.is_active ? "Deactivate" : "Activate"}</button>
+        <button class="text-link danger" data-delete="${s.id}">Delete</button>
       </td>
     </tr>`
     )
@@ -61,6 +62,21 @@ document.getElementById("searchInput").addEventListener(
 tableBody.addEventListener("click", async (e) => {
   const editId = e.target.dataset.edit;
   const toggleId = e.target.dataset.toggle;
+  const deleteId = e.target.dataset.delete;
+
+  if (deleteId) {
+    const subject = allSubjects.find((s) => s.id === deleteId);
+    if (!confirm(`Permanently delete the subject "${subject.name}"?\n\nThis also deletes ALL marks recorded for this subject (for every student and term) and removes it from every teacher's assignments. It cannot be undone.\n\nIf you only want to hide it, use Deactivate instead.`)) return;
+    alertBox.innerHTML = "";
+    const { error } = await supabaseClient.from("subjects").delete().eq("id", deleteId);
+    if (error) {
+      alertBox.innerHTML = `<div class="alert error">Couldn't delete the subject: ${escapeHtml(error.message)}</div>`;
+    } else {
+      alertBox.innerHTML = `<div class="alert success">"${escapeHtml(subject.name)}" was deleted.</div>`;
+      await loadSubjects();
+    }
+    return;
+  }
 
   if (editId) {
     const subject = allSubjects.find((s) => s.id === editId);

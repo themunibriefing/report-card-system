@@ -234,3 +234,30 @@ saveAllBtn.addEventListener("click", async () => {
   alertBox.innerHTML = `<div class="alert success">Saved ${toSave.length} student${toSave.length === 1 ? "" : "s"}' marks.</div>`;
   await loadMarksGrid();
 });
+
+// ------------------------------------------------------------
+// Excel: download a template / upload a filled sheet
+// ------------------------------------------------------------
+setupMarksExcel({
+  alertEl: alertBox,
+  getState: () => {
+    const assignment = assignments.find((a) => a.id === assignmentSelect.value);
+    if (!assignment || !termSelect.value) return null;
+    return {
+      rows,
+      aiMax: markSettings.ai_max,
+      examMax: markSettings.exam_max,
+      subjectName: assignment.subjects.name,
+      className: assignment.classes.name + (assignment.streams ? " " + assignment.streams.name : ""),
+      termName: termSelect.options[termSelect.selectedIndex].text.replace(" (current)", ""),
+      yearName: yearSelect.options[yearSelect.selectedIndex].text.replace(" (current)", ""),
+    };
+  },
+  onApply: (updates) => {
+    updates.forEach((u) => {
+      if (u.ai !== null) rows[u.index].ai_score = u.ai;
+      if (u.exam !== null) rows[u.index].exam_score = u.exam;
+    });
+    renderGrid();
+  },
+});

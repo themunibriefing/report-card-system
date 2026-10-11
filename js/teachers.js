@@ -57,7 +57,9 @@ function renderTable() {
       <td><span class="badge ${t.is_active ? "active" : "inactive"}">${t.is_active ? "Active" : "Inactive"}</span></td>
       <td>
         <button class="text-link" data-edit="${t.id}">Edit</button>
+        <button class="text-link" data-reset="${t.id}">Reset password</button>
         <button class="text-link ${t.is_active ? "danger" : ""}" data-toggle="${t.id}">${t.is_active ? "Deactivate" : "Activate"}</button>
+        <button class="text-link danger" data-delete="${t.id}">Delete</button>
       </td>
     </tr>`
     )
@@ -66,9 +68,61 @@ function renderTable() {
 
 searchInput.addEventListener("input", debounce(renderTable, 150));
 
+// Calls the manage-teacher Edge Function (reset password / delete).
+async function callManageTeacher(action, teacherId) {
+  const {
+    data: { session },
+  } = await supabaseClient.auth.getSession();
+
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/manage-teacher`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${session.access_token}`,
+    },
+    body: JSON.stringify({ action, teacher_id: teacherId }),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.error || "The request failed.");
+  return result;
+}
+
 tableBody.addEventListener("click", async (e) => {
   const editId = e.target.dataset.edit;
   const toggleId = e.target.dataset.toggle;
+  const resetId = e.target.dataset.reset;
+  const deleteId = e.target.dataset.delete;
+
+  if (resetId) {
+    const t = allTeachers.find((x) => x.id === resetId);
+    if (!confirm(`Reset the password for ${t.full_name}?\n\nTheir current password will stop working and a new temporary one will be shown to you once.`)) return;
+    alertBox.innerHTML = "";
+    try {
+      const result = await callManageTeacher("reset_password", resetId);
+      document.getElementById("pwTitle").textContent = "Password reset";
+      document.getElementById("pwName").textContent = t.full_name;
+      document.getElementById("pwEmail").value = result.email || t.email || "";
+      document.getElementById("pwValue").value = result.temporary_password;
+      passwordDialog.showModal();
+    } catch (err) {
+      alertBox.innerHTML = `<div class="alert error">${escapeHtml(err.message)}</div>`;
+    }
+    return;
+  }
+
+  if (deleteId) {
+    const t = allTeachers.find((x) => x.id === deleteId);
+    if (!confirm(`Permanently delete ${t.full_name}?\n\n• Their login is removed and they can no longer sign in.\n• Their subject and class-teacher assignments are removed.\n• Marks they entered are kept, but their initials will no longer appear on report cards.\n\nIf you only want to stop them signing in for now, use Deactivate instead.\n\nThis cannot be undone.`)) return;
+    alertBox.innerHTML = "";
+    try {
+      await callManageTeacher("delete", deleteId);
+      alertBox.innerHTML = `<div class="alert success">${escapeHtml(t.full_name)} was deleted.</div>`;
+      await loadTeachers();
+    } catch (err) {
+      alertBox.innerHTML = `<div class="alert error">${escapeHtml(err.message)}</div>`;
+    }
+    return;
+  }
 
   if (editId) {
     const t = allTeachers.find((x) => x.id === editId);
@@ -125,6 +179,7 @@ addForm.addEventListener("submit", async (e) => {
     }
 
     addDialog.close();
+    document.getElementById("pwTitle").textContent = "Teacher account created";
     document.getElementById("pwName").textContent = full_name;
     document.getElementById("pwEmail").value = result.email;
     document.getElementById("pwValue").value = result.temporary_password;

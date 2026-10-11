@@ -174,6 +174,25 @@ async function loadReportCard() {
       .single();
 
     // ========================================================
+    // LOAD "NEXT TERM BEGINS" DATE
+    // (a separate query, so the report card still loads even if
+    //  sql/005_next_term_date.sql hasn't been run yet)
+    // ========================================================
+
+    let nextTermBegins = null;
+    {
+      const nextResult = await supabaseClient
+        .from("terms")
+        .select("next_term_begins")
+        .eq("id", termId)
+        .single();
+
+      if (!nextResult.error && nextResult.data) {
+        nextTermBegins = nextResult.data.next_term_begins;
+      }
+    }
+
+    // ========================================================
     // LOAD MARKS
     // ========================================================
 
@@ -374,6 +393,20 @@ async function loadReportCard() {
         term && term.name
           ? term.name
           : "—";
+    }
+
+    // --------------------------------------------------------
+    // NEXT TERM BEGINS
+    // --------------------------------------------------------
+
+    const nextTermNote = document.getElementById("nextTermNote");
+
+    if (nextTermNote && nextTermBegins) {
+      nextTermNote.innerHTML =
+        "Next term begins: <strong>" +
+        escapeHtml(formatDate(nextTermBegins)) +
+        "</strong>";
+      nextTermNote.style.display = "block";
     }
 
     // --------------------------------------------------------

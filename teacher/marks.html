@@ -39,6 +39,12 @@
       <select id="termSelect"></select>
     </div>
 
+    <div class="toolbar">
+      <button class="secondary" id="excelTemplateBtn" type="button">Download Excel template</button>
+      <button class="secondary" id="excelUploadBtn" type="button">Upload filled sheet</button>
+      <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="display:none;" />
+    </div>
+
     <p id="scaleNote" style="font-size:0.85rem;color:var(--ink-soft);"></p>
 
     <div class="table-wrap" style="margin-bottom:16px;">
@@ -57,9 +63,11 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="../js/supabase-config.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/admin-common.js"></script>
+<script src="../js/marks-excel.js"></script>
 <script src="../js/teacher-marks.js"></script>
 
 </body>
