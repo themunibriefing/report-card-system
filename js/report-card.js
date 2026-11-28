@@ -8,6 +8,10 @@ let yearId = null;
 let termId = null;
 let studentRow = null;
 
+// Used by the admin bulk-download workflow to know when this card is ready.
+window.reportCardReady = false;
+window.reportCardError = null;
+
 // ------------------------------------------------------------
 // DOM ELEMENTS
 // ------------------------------------------------------------
@@ -67,6 +71,10 @@ async function initReportCard() {
     studentId = params.get("student");
     yearId = params.get("year");
     termId = params.get("term");
+
+    if (params.get("batch") === "1") {
+      document.body.classList.add("bulk-export");
+    }
 
     if (!studentId || !yearId || !termId) {
       showAlert(
@@ -640,7 +648,8 @@ async function loadReportCard() {
       if (statsEl && student.class_id) {
         const rankResult = await supabaseClient.rpc("get_term_ranking", {
           p_class_id: student.class_id,
-          p_stream_id: student.stream_id || null,
+          // A null stream requests the combined ranking for the whole class.
+          p_stream_id: null,
           p_year_id: yearId,
           p_term_id: termId
         });
@@ -651,8 +660,7 @@ async function loadReportCard() {
           if (mine) {
             statsEl.innerHTML =
               "Average: <strong>" + Number(mine.average).toFixed(1) + "</strong>" +
-              " &nbsp;|&nbsp; Position: <strong>" + ordinal(mine.rank_position) + "</strong>" +
-              " out of <strong>" + mine.ranked_count + "</strong>";
+              " &nbsp;|&nbsp; Position: <strong>" + mine.rank_position + " of " + mine.ranked_count + "</strong>";
             statsEl.style.display = "block";
           }
         }
@@ -666,6 +674,7 @@ async function loadReportCard() {
     // ========================================================
 
     reportCard.style.display = "block";
+    window.reportCardReady = true;
 
   } catch (error) {
 
@@ -674,6 +683,7 @@ async function loadReportCard() {
       error
     );
 
+    window.reportCardError = error && error.message ? error.message : "Could not load report card";
     showAlert(
       "An unexpected error occurred while loading the report card.",
       "error"
@@ -686,6 +696,10 @@ async function loadReportCard() {
 // ============================================================
 
 function showAlert(message, type = "error") {
+
+  if (type === "error" && !window.reportCardReady) {
+    window.reportCardError = message || "Could not load report card";
+  }
 
   if (!alertBox) {
     return;

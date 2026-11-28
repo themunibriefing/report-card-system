@@ -103,19 +103,17 @@ async function loadStudents() {
   const countByStudent = {};
   (marks || []).forEach((m) => (countByStudent[m.student_id] = (countByStudent[m.student_id] || 0) + 1));
 
-  // Average and position. Students are ranked against their own stream (or the
-  // whole class if they have no stream) — the same rule the report card uses.
+  // One combined ranking for the entire class, across every stream.
+  // The stream selector may filter the visible list, but it never changes
+  // the ranking pool or the class-size denominator.
   const rankByStudent = {};
-  const streamKeys = [...new Set(students.map((s) => s.stream_id || ""))];
-  for (const key of streamKeys) {
-    const { data: ranking, error: rankError } = await supabaseClient.rpc("get_term_ranking", {
-      p_class_id: classSelect.value,
-      p_stream_id: key || null,
-      p_year_id: yearSelect.value,
-      p_term_id: termSelect.value,
-    });
-    if (!rankError && ranking) ranking.forEach((r) => (rankByStudent[r.student_id] = r));
-  }
+  const { data: ranking, error: rankError } = await supabaseClient.rpc("get_term_ranking", {
+    p_class_id: classSelect.value,
+    p_stream_id: null,
+    p_year_id: yearSelect.value,
+    p_term_id: termSelect.value,
+  });
+  if (!rankError && ranking) ranking.forEach((r) => (rankByStudent[r.student_id] = r));
 
   const ordered = students.slice().sort((a, b) => {
     const ra = rankByStudent[a.id], rb = rankByStudent[b.id];
@@ -135,7 +133,7 @@ async function loadStudents() {
         <td>${escapeHtml(s.full_name)}</td>
         <td>${count} subject${count === 1 ? "" : "s"}</td>
         <td>${r ? Number(r.average).toFixed(1) : "—"}</td>
-        <td>${r ? ordinal(r.rank_position) + " of " + r.ranked_count : "—"}</td>
+        <td>${r ? r.rank_position + " of " + r.ranked_count : "—"}</td>
         <td><a href="../reports/report-card.html?${params.toString()}" target="_blank" class="text-link">Preview / Print</a></td>
       </tr>`;
     })
@@ -151,5 +149,194 @@ function ordinal(n) {
     case 2: return n + "nd";
     case 3: return n + "rd";
     default: return n + "th";
+  }
+}
+
+
+// ------------------------------------------------------------
+// BULK CLASS REPORT CARDS — one PDF per active student in a ZIP
+// ------------------------------------------------------------
+
+const downloadClassBtn = document.getElementById("downloadClassBtn");
+const bulkStatus = document.getElementById("bulkStatus");
+
+if (downloadClassBtn) {
+  downloadClassBtn.addEventListener("click", downloadWholeClass);
+}
+
+function safeFileName(value) {
+  return String(value || "Student")
+    .normalize("NFKD")
+    .replace(/[^\w.-]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 80) || "Student";
+}
+
+function waitForCard(frame, timeoutMs = 45000) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      try {
+        const child = frame.contentWindow;
+        if (child && child.reportCardError) {
+          window.clearInterval(timer);
+          reject(new Error(child.reportCardError));
+          return;
+        }
+        if (child && child.reportCardReady) {
+          window.clearInterval(timer);
+          resolve();
+          return;
+        }
+      } catch (error) {
+        window.clearInterval(timer);
+        reject(error);
+        return;
+      }
+      if (Date.now() - started > timeoutMs) {
+        window.clearInterval(timer);
+        reject(new Error("Timed out while preparing the report card."));
+      }
+    }, 250);
+  });
+}
+
+async function downloadWholeClass() {
+  if (!yearSelect.value || !termSelect.value || !classSelect.value) {
+    bulkStatus.textContent = "Choose an academic year, term and class first.";
+    return;
+  }
+  if (!window.JSZip) {
+    bulkStatus.textContent = "The ZIP download library did not load. Check your internet connection and reload this page.";
+    return;
+  }
+
+  downloadClassBtn.disabled = true;
+  const originalLabel = downloadClassBtn.textContent;
+  downloadClassBtn.textContent = "Preparing ZIP…";
+  bulkStatus.textContent = "Loading all active students in the selected class…";
+
+  try {
+    // Deliberately do not apply the stream filter: this is a whole-class export.
+    const { data: students, error } = await supabaseClient
+      .from("students")
+      .select("id, full_name")
+      .eq("class_id", classSelect.value)
+      .eq("status", "active")
+      .order("full_name");
+
+    if (error) throw error;
+    if (!students || students.length === 0) {
+      bulkStatus.textContent = "There are no active students in this class.";
+      return;
+    }
+
+    const zip = new JSZip();
+    const failures = [];
+    const className = classes.find((c) => c.id === classSelect.value)?.name || "Class";
+    const yearName = years.find((y) => y.id === yearSelect.value)?.year || "Year";
+    const termName = termSelect.options[termSelect.selectedIndex]?.textContent || "Term";
+
+    for (let i = 0; i < students.length; i++) {
+      const student = students[i];
+      bulkStatus.textContent = `Generating report cards: ${i + 1} of ${students.length} — ${student.full_name}`;
+
+      const frame = document.createElement("iframe");
+      frame.title = `Report card for ${student.full_name}`;
+      frame.style.cssText = "position:fixed;left:-12000px;top:0;width:900px;height:1250px;border:0;visibility:hidden;";
+      document.body.appendChild(frame);
+
+      try {
+        const url = new URL("../reports/report-card.html", window.location.href);
+        url.searchParams.set("student", student.id);
+        url.searchParams.set("year", yearSelect.value);
+        url.searchParams.set("term", termSelect.value);
+        url.searchParams.set("batch", "1");
+
+        await new Promise((resolve, reject) => {
+          frame.onload = resolve;
+          frame.onerror = () => reject(new Error("Could not open the report-card page."));
+          frame.src = url.href;
+        });
+
+        await waitForCard(frame);
+        const childWindow = frame.contentWindow;
+        const childDoc = frame.contentDocument;
+        await childDoc.fonts?.ready;
+
+        const imageWaits = Array.from(childDoc.images).map((img) => {
+          if (img.complete) return Promise.resolve();
+          return new Promise((resolve) => {
+            img.onload = resolve;
+            img.onerror = resolve;
+            window.setTimeout(resolve, 8000);
+          });
+        });
+        await Promise.all(imageWaits);
+
+        if (!childWindow.html2pdf) {
+          throw new Error("The PDF generator did not load. Check your internet connection.");
+        }
+
+        const card = childDoc.getElementById("reportCard");
+        const pdfBlob = await childWindow.html2pdf()
+          .set({
+            margin: 0,
+            image: { type: "jpeg", quality: 0.98 },
+            html2canvas: {
+              scale: 1.5,
+              useCORS: true,
+              backgroundColor: "#d9ebf9",
+              logging: false,
+              windowWidth: 900
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["css", "legacy"] }
+          })
+          .from(card)
+          .outputPdf("blob");
+
+        const filename = `${String(i + 1).padStart(2, "0")}_${safeFileName(student.full_name)}.pdf`;
+        zip.file(filename, pdfBlob);
+      } catch (studentError) {
+        console.error("Bulk report-card error for", student.full_name, studentError);
+        failures.push(`${student.full_name}: ${studentError.message || "Unknown error"}`);
+      } finally {
+        frame.remove();
+      }
+    }
+
+    if (Object.keys(zip.files).length === 0) {
+      throw new Error("No report cards could be generated. " + failures.join(" | "));
+    }
+
+    if (failures.length) {
+      zip.file("DOWNLOAD_ISSUES.txt", failures.join("\n"));
+    }
+
+    bulkStatus.textContent = "Creating ZIP file…";
+    const blob = await zip.generateAsync({ type: "blob" }, (meta) => {
+      bulkStatus.textContent = `Creating ZIP file: ${Math.round(meta.percent)}%`;
+    });
+
+    const link = document.createElement("a");
+    const objectUrl = URL.createObjectURL(blob);
+    link.href = objectUrl;
+    link.download = `${safeFileName(className)}_${safeFileName(yearName)}_${safeFileName(termName)}_Report_Cards.zip`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+
+    const successful = Object.keys(zip.files).filter((name) => name.endsWith(".pdf")).length;
+    bulkStatus.textContent = failures.length
+      ? `Downloaded ${successful} report cards. ${failures.length} could not be generated; see DOWNLOAD_ISSUES.txt inside the ZIP.`
+      : `Successfully prepared ${successful} individual PDF report cards for the whole class.`;
+  } catch (error) {
+    console.error("Bulk class download failed:", error);
+    bulkStatus.textContent = `Could not download class report cards: ${error.message || error}`;
+  } finally {
+    downloadClassBtn.disabled = false;
+    downloadClassBtn.textContent = originalLabel;
   }
 }

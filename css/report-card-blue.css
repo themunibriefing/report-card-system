@@ -250,3 +250,18 @@ body {
   .report-card .stamp-area { margin-top: 6px; margin-bottom: 4px; }
   .report-card .report-signature { margin-top: 6px; }
 }
+
+
+/* Compact fixed-width card layout used by the administrator's PDF ZIP export. */
+body.bulk-export {
+  background: #d9ebf9 !important;
+  margin: 0 !important;
+}
+body.bulk-export .report-card {
+  width: 780px;
+  max-width: 780px;
+  margin: 0;
+  padding: 28px 34px;
+  box-sizing: border-box;
+  border-radius: 0;
+}

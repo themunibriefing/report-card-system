@@ -44,7 +44,9 @@
       <select id="termSelect"></select>
       <select id="classSelect"></select>
       <select id="streamSelect"><option value="">Whole class</option></select>
+      <button id="downloadClassBtn" type="button" class="primary">Download whole class (ZIP)</button>
     </div>
+    <p id="bulkStatus" role="status" aria-live="polite" style="margin:8px 0 14px;color:var(--ink-soft);"></p>
 
     <div class="table-wrap">
       <table class="data-table">
@@ -61,6 +63,7 @@
 <script src="../js/supabase-config.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/admin-common.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="../js/reports-select.js"></script>
 
 </body>
