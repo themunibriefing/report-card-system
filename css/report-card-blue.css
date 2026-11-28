@@ -1,53 +1,98 @@
 /* ============================================================
-   Report card — light blue theme
+   Report card — light blue paper with the school logo as a
+   faint background image.
    Load this AFTER styles.css (see reports/report-card.html).
-   It only changes colours/decoration; layout and sizes still
+   It only changes colours and decoration; layout and sizes still
    come from styles.css. To remove the theme, delete the
    <link> line that loads this file.
    ============================================================ */
 
 :root {
-  --rc-blue-50:  #f2f8fd;
-  --rc-blue-100: #e3f1fb;
-  --rc-blue-200: #cfe6f7;
-  --rc-blue-300: #a9d2f0;
+  --rc-paper:    #d9ebf9;   /* the blue paper */
+  --rc-blue-200: #bcdcf3;   /* table headings, title band */
+  --rc-blue-300: #8fc2e8;   /* lines and borders */
   --rc-blue-500: #3d8bd0;
   --rc-blue-700: #2f78b7;
   --rc-navy:     #1b4b78;
+  --rc-glass:    rgba(255, 255, 255, 0.62);  /* see-through white panels */
+  --rc-glass-2:  rgba(255, 255, 255, 0.36);
 }
 
-/* Everything on the card prints with its colours (browsers
-   drop backgrounds when printing unless told otherwise). */
+/* Print the colours, even if "Background graphics" is off. */
+html,
+body,
 .report-card,
 .report-card * {
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
 
-/* The page behind the card (screen only — printing stays white) */
+/* The screen behind the card */
 body {
-  background: #eef5fb;
+  background: #c5dcee;
 }
 
+/* ---------- The blue paper ---------- */
 .report-card {
+  position: relative;
+  isolation: isolate;
+  background: var(--rc-paper) !important;
   border: 1px solid var(--rc-blue-300);
   border-radius: 8px;
 }
 
-/* ---------- School header ---------- */
+/* The school logo, faint, behind everything on the card.
+   (reports/js sets --school-logo from the logo you uploaded in Settings.) */
+.report-card::before {
+  content: "";
+  position: absolute;
+  top: 17%;
+  bottom: 17%;
+  left: 17%;
+  right: 17%;
+  z-index: -1;
+  background-image: var(--school-logo, none);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.16;
+  /* "multiply" makes a logo's white background disappear into the blue paper,
+     so only the crest itself shows through. */
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* When printing, the WHOLE sheet is blue paper. Page margins are moved
+   inside the card (as padding) so the colour reaches the edge of the page. */
+@media print {
+  @page {
+    margin: 0;
+  }
+
+  html,
+  body {
+    margin: 0 !important;
+    background: var(--rc-paper) !important;
+  }
+
+  .report-card {
+    background: var(--rc-paper) !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 10mm 12mm !important;
+    box-sizing: border-box;
+  }
+}
+
+/* ---------- School header (flat, no gradient) ---------- */
 .report-card .school-header {
-  background: linear-gradient(180deg, var(--rc-blue-100) 0%, var(--rc-blue-50) 100%);
-  border: 1px solid var(--rc-blue-300);
-  border-top: 3px solid var(--rc-blue-500);
-  border-radius: 6px;
-  padding: 3px 12px 3px 12px;
+  background: none;
+  border-bottom: 2px solid var(--rc-blue-500);
+  padding-bottom: 4px;
   margin-bottom: 8px;
 }
 
-.report-card .school-name {
-  color: var(--rc-navy);
-}
-
+.report-card .school-name,
 .report-card .school-address,
 .report-card .school-contact,
 .report-card .school-email {
@@ -69,8 +114,8 @@ body {
 
 /* ---------- Student details ---------- */
 .report-card .report-student-info {
-  background: var(--rc-blue-50);
-  border: 1px solid var(--rc-blue-200);
+  background: var(--rc-glass);
+  border: 1px solid var(--rc-blue-300);
   border-radius: 6px;
   padding: 2px 12px;
   margin-bottom: 12px;
@@ -94,11 +139,12 @@ body {
 }
 
 .report-card table.report-results td {
-  border: 1px solid var(--rc-blue-200);
+  background: var(--rc-glass);
+  border: 1px solid var(--rc-blue-300);
 }
 
 .report-card table.report-results tbody tr:nth-child(even) td {
-  background: var(--rc-blue-50);
+  background: var(--rc-glass-2);
 }
 
 /* Grade column stands out */
@@ -107,8 +153,28 @@ body {
   color: var(--rc-navy);
 }
 
-/* ---------- Next term ---------- */
-.report-card .report-next-term {
+/* ---------- Average, position, next term ---------- */
+.report-card .report-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 8px 0;
+}
+
+.report-card .report-average {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--rc-navy);
+  background: var(--rc-glass);
+  border: 1px solid var(--rc-blue-300);
+  border-radius: 4px;
+  padding: 2px 10px;
+}
+
+.report-card .report-summary-row .report-next-term {
+  margin: 0;
   color: var(--rc-navy);
   border-left: 4px solid var(--rc-blue-500);
   padding-left: 8px;
@@ -116,7 +182,7 @@ body {
 
 /* ---------- Grading scale ---------- */
 .report-card .grading-key {
-  background: var(--rc-blue-100);
+  background: var(--rc-glass);
   border: 1px solid var(--rc-blue-300);
   border-radius: 4px;
   color: var(--rc-navy);
@@ -140,4 +206,47 @@ body {
 .report-card .report-signature .sig-line {
   border-top-color: var(--rc-navy);
   color: var(--rc-navy);
+}
+
+/* ============================================================
+   FIT ON ONE PAGE (printing only)
+   Tighter rows and fixed column widths so a card with up to 14 subjects
+   (tested up to 16 on A4) prints on a single page. The on-screen preview
+   keeps its roomier layout.
+   ============================================================ */
+@media print {
+  /* ---- results table: fixed column widths, tighter rows ---- */
+  .report-card table.report-results {
+    table-layout: fixed;
+    width: 100%;
+    margin-bottom: 6px;
+    font-size: 0.8rem;
+  }
+  .report-card table.report-results th,
+  .report-card table.report-results td {
+    padding: 3px 6px;
+    line-height: 1.2;
+  }
+  .report-card table.report-results th:nth-child(1) { width: 36%; }
+  .report-card table.report-results th:nth-child(2) { width: 8%; }
+  .report-card table.report-results th:nth-child(3) { width: 8%; }
+  .report-card table.report-results th:nth-child(4) { width: 9%; }
+  .report-card table.report-results th:nth-child(5) { width: 8%; }
+  .report-card table.report-results th:nth-child(6) { width: 19%; }
+  .report-card table.report-results th:nth-child(7) { width: 12%; }
+
+  /* ---- everything above the table ---- */
+  .report-card .school-name { font-size: 1.4rem; }
+  .report-card .school-header { margin-bottom: 6px; }
+  .report-card .report-title { margin-bottom: 6px; }
+  .report-card .report-student-info { row-gap: 1px; margin-bottom: 8px; }
+
+  /* ---- everything below the table ---- */
+  .report-card .report-summary-row { margin-bottom: 6px; }
+  .report-card .grading-key { margin-bottom: 0; }
+  .report-card .report-comments { margin-top: 8px; margin-bottom: 6px; }
+  .report-card .report-comments .comment-block { margin-bottom: 6px; }
+  .report-card .report-comments .comment-label { margin-bottom: 2px; }
+  .report-card .stamp-area { margin-top: 6px; margin-bottom: 4px; }
+  .report-card .report-signature { margin-top: 6px; }
 }

@@ -105,7 +105,7 @@ async function loadMarksGrid() {
     .maybeSingle();
 
   markSettings = ms || { ai_max: 20, exam_max: 80 };
-  scaleNote.textContent = `Activity of Integration out of ${markSettings.ai_max} · Final Examination out of ${markSettings.exam_max}`;
+  scaleNote.textContent = `Activity of Integration out of ${markSettings.ai_max} · Final Examination out of ${markSettings.exam_max} · An empty box is saved as a dash (—) and counts as 0; the total is still out of 100.`;
 
   // Students in this class/stream.
   let studentQuery = supabaseClient
@@ -145,8 +145,9 @@ async function loadMarksGrid() {
     return {
       student_id: s.id,
       full_name: s.full_name,
-      ai_score: m ? m.ai_score : "",
-      exam_score: m ? m.exam_score : "",
+      // a dash (empty score) is stored as NULL; show it as an empty box
+      ai_score: m && m.ai_score !== null ? m.ai_score : "",
+      exam_score: m && m.exam_score !== null ? m.exam_score : "",
       existingMarkId: m ? m.id : null,
     };
   });
@@ -158,13 +159,14 @@ function renderGrid() {
   marksBody.innerHTML = rows
     .map((r, i) => {
       const total = (Number(r.ai_score) || 0) + (Number(r.exam_score) || 0);
-      const grade = r.ai_score !== "" && r.exam_score !== "" ? gradeFor(total) : "—";
+      const any = r.ai_score !== "" || r.exam_score !== "";
+      const grade = any ? gradeFor(total) : "—";
       return `
     <tr data-row="${i}">
       <td>${escapeHtml(r.full_name)}</td>
-      <td><input type="number" min="0" max="${markSettings.ai_max}" step="0.5" value="${r.ai_score}" data-field="ai" style="width:70px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;" /></td>
-      <td><input type="number" min="0" max="${markSettings.exam_max}" step="0.5" value="${r.exam_score}" data-field="exam" style="width:70px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;" /></td>
-      <td class="row-total">${r.ai_score !== "" && r.exam_score !== "" ? total : "—"}</td>
+      <td><input type="number" min="0" max="${markSettings.ai_max}" step="0.5" value="${r.ai_score}" placeholder="—" data-field="ai" style="width:70px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;" /></td>
+      <td><input type="number" min="0" max="${markSettings.exam_max}" step="0.5" value="${r.exam_score}" placeholder="—" data-field="exam" style="width:70px;padding:6px 8px;border:1px solid var(--border);border-radius:4px;" /></td>
+      <td class="row-total">${any ? total : "—"}</td>
       <td class="row-grade">${grade}</td>
     </tr>`;
     })
@@ -181,23 +183,26 @@ marksBody.addEventListener("input", (e) => {
   rows[i][field === "ai" ? "ai_score" : "exam_score"] = e.target.value;
 
   const total = (Number(rows[i].ai_score) || 0) + (Number(rows[i].exam_score) || 0);
-  const hasBoth = rows[i].ai_score !== "" && rows[i].exam_score !== "";
-  tr.querySelector(".row-total").textContent = hasBoth ? total : "—";
-  tr.querySelector(".row-grade").textContent = hasBoth ? gradeFor(total) : "—";
+  const any = rows[i].ai_score !== "" || rows[i].exam_score !== "";
+  tr.querySelector(".row-total").textContent = any ? total : "—";
+  tr.querySelector(".row-grade").textContent = any ? gradeFor(total) : "—";
 });
 
 saveAllBtn.addEventListener("click", async () => {
   alertBox.innerHTML = "";
   const assignment = assignments.find((a) => a.id === assignmentSelect.value);
 
-  const toSave = rows.filter((r) => r.ai_score !== "" && r.exam_score !== "");
+  // A student is saved as soon as ONE score is entered; the empty one is recorded as a dash (counts as 0).
+  const toSave = rows.filter((r) => r.ai_score !== "" || r.exam_score !== "");
   if (toSave.length === 0) {
-    alertBox.innerHTML = `<div class="alert error">Enter at least one student's AI and Exam scores first.</div>`;
+    alertBox.innerHTML = `<div class="alert error">Enter at least one score first.</div>`;
     return;
   }
 
   for (const r of toSave) {
-    if (Number(r.ai_score) > markSettings.ai_max || Number(r.exam_score) > markSettings.exam_max || Number(r.ai_score) < 0 || Number(r.exam_score) < 0) {
+    const aiBad = r.ai_score !== "" && (Number(r.ai_score) > markSettings.ai_max || Number(r.ai_score) < 0);
+    const exBad = r.exam_score !== "" && (Number(r.exam_score) > markSettings.exam_max || Number(r.exam_score) < 0);
+    if (aiBad || exBad) {
       alertBox.innerHTML = `<div class="alert error">${escapeHtml(r.full_name)}'s scores are out of range (AI: 0–${markSettings.ai_max}, Exam: 0–${markSettings.exam_max}).</div>`;
       return;
     }
@@ -213,8 +218,8 @@ saveAllBtn.addEventListener("click", async () => {
     class_id: assignment.class_id,
     academic_year_id: yearSelect.value,
     term_id: termSelect.value,
-    ai_score: Number(r.ai_score),
-    exam_score: Number(r.exam_score),
+    ai_score: r.ai_score === "" ? null : Number(r.ai_score),
+    exam_score: r.exam_score === "" ? null : Number(r.exam_score),
     entered_by: currentProfile.id,
     updated_at: new Date().toISOString(),
   }));

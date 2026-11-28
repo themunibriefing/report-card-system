@@ -126,8 +126,8 @@ function renderTable() {
       <td>${escapeHtml(m.students ? m.students.full_name : "—")}</td>
       <td>${escapeHtml(m.classes ? m.classes.name : "—")}</td>
       <td>${escapeHtml(m.subjects ? m.subjects.name : "—")}</td>
-      <td>${m.ai_score}</td>
-      <td>${m.exam_score}</td>
+      <td>${m.ai_score ?? "—"}</td>
+      <td>${m.exam_score ?? "—"}</td>
       <td>${m.total}</td>
       <td>${escapeHtml(m.grade)}</td>
     </tr>`

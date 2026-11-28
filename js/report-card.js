@@ -305,6 +305,13 @@ async function loadReportCard() {
         logo.src = school.logo_url;
         logo.style.display = "block";
       }
+
+      // The logo is also used as the faint background image of the card
+      // (see css/report-card-blue.css).
+      reportCard.style.setProperty(
+        "--school-logo",
+        'url("' + encodeURI(school.logo_url) + '")'
+      );
     }
 
     // ========================================================
@@ -622,6 +629,39 @@ async function loadReportCard() {
     }
 
     // ========================================================
+    // AVERAGE AND POSITION IN CLASS
+    // (needs sql/008; if it is missing or you may not see the
+    //  whole class, this line is simply left out)
+    // ========================================================
+
+    try {
+      const statsEl = document.getElementById("summaryStats");
+
+      if (statsEl && student.class_id) {
+        const rankResult = await supabaseClient.rpc("get_term_ranking", {
+          p_class_id: student.class_id,
+          p_stream_id: student.stream_id || null,
+          p_year_id: yearId,
+          p_term_id: termId
+        });
+
+        if (!rankResult.error && rankResult.data) {
+          const mine = rankResult.data.find(r => r.student_id === studentId);
+
+          if (mine) {
+            statsEl.innerHTML =
+              "Average: <strong>" + Number(mine.average).toFixed(1) + "</strong>" +
+              " &nbsp;|&nbsp; Position: <strong>" + ordinal(mine.rank_position) + "</strong>" +
+              " out of <strong>" + mine.ranked_count + "</strong>";
+            statsEl.style.display = "block";
+          }
+        }
+      }
+    } catch (rankError) {
+      console.warn("Could not load the class ranking:", rankError);
+    }
+
+    // ========================================================
     // SHOW REPORT CARD
     // ========================================================
 
@@ -717,3 +757,15 @@ if (savePdfButton) {
 // ============================================================
 
 initReportCard();
+
+// 1 -> 1st, 2 -> 2nd, 3 -> 3rd, 11 -> 11th, 22 -> 22nd ...
+function ordinal(n) {
+  const v = n % 100;
+  if (v >= 11 && v <= 13) return n + "th";
+  switch (n % 10) {
+    case 1: return n + "st";
+    case 2: return n + "nd";
+    case 3: return n + "rd";
+    default: return n + "th";
+  }
+}

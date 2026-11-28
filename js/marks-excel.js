@@ -150,7 +150,7 @@ function buildMarksTemplate({ rows, subjectName, className, termName, yearName, 
     ["How to use"],
     ["1. Type the marks on the 'Marks' sheet: AI in the second column, Exam in the third."],
     [`2. AI must be between 0 and ${aiMax}; Exam between 0 and ${examMax}. Total and Grade are worked out by the system.`],
-    ["3. Leave a cell empty if you don't have that mark yet. Don't change the student names or the headings."],
+    ["3. If a student has only one of the two marks, leave the other cell empty: it is saved as a dash and counts as 0 (the total is still out of 100). Don't change the student names or the headings."],
     ["4. Save the file, then use 'Upload filled sheet' on the Enter Marks page and click 'Save all marks'."],
   ];
   const infoSheet = XLSX.utils.aoa_to_sheet(info);

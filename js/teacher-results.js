@@ -100,8 +100,8 @@ async function loadResults() {
       (m) => `
     <tr>
       <td>${escapeHtml(m.students ? m.students.full_name : "—")}</td>
-      <td>${m.ai_score}</td>
-      <td>${m.exam_score}</td>
+      <td>${m.ai_score ?? "—"}</td>
+      <td>${m.exam_score ?? "—"}</td>
       <td>${m.total}</td>
       <td>${escapeHtml(m.grade)}</td>
     </tr>`

@@ -3,94 +3,16 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-
 <title>Report Cards — Canaan Progressive Schools</title>
-
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/styles.css" />
-
-<style>
-  .bulk-report-box {
-    margin-top: 24px;
-    padding: 20px;
-    border: 1px solid var(--border);
-    background: #fff;
-    border-radius: 6px;
-  }
-
-  .bulk-report-title {
-    margin: 0 0 6px 0;
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
-
-  .bulk-report-description {
-    margin: 0 0 18px 0;
-    color: var(--ink-soft);
-    font-size: 0.85rem;
-  }
-
-  .bulk-report-actions {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  #bulkDownloadBtn {
-    min-width: 190px;
-  }
-
-  #bulkProgress {
-    margin-top: 14px;
-    font-size: 0.85rem;
-    color: var(--ink-soft);
-  }
-
-  .bulk-progress-bar {
-    width: 100%;
-    height: 7px;
-    background: #eee;
-    border-radius: 4px;
-    overflow: hidden;
-    margin-top: 8px;
-    display: none;
-  }
-
-  .bulk-progress-fill {
-    height: 100%;
-    width: 0%;
-    background: #333;
-    transition: width 0.2s ease;
-  }
-
-  .bulk-student-count {
-    font-size: 0.82rem;
-    color: var(--ink-soft);
-  }
-
-  @media print {
-    .bulk-report-box {
-      display: none !important;
-    }
-  }
-</style>
 </head>
-
 <body>
 
 <div class="app-shell">
-
   <aside class="sidebar">
-
-    <div class="brand">
-      Canaan Progressive<br />
-      Schools
-    </div>
-
+    <div class="brand">Canaan Progressive<br />Schools</div>
     <nav>
       <a href="dashboard.html">Dashboard</a>
       <a href="students.html">Students</a>
@@ -104,15 +26,12 @@
       <a href="reports.html" class="active">Report Cards</a>
       <a href="settings.html">Settings</a>
     </nav>
-
     <div class="sidebar-footer">
       <button id="logoutBtn">Log out</button>
     </div>
-
   </aside>
 
   <main class="main">
-
     <div class="main-header">
       <h1>Report Cards</h1>
       <div class="who" id="whoAmI"></div>
@@ -120,117 +39,28 @@
 
     <div id="alertBox"></div>
 
-    <!-- REPORT FILTERS -->
     <div class="toolbar">
-
       <select id="yearSelect"></select>
-
       <select id="termSelect"></select>
-
       <select id="classSelect"></select>
-
-      <select id="streamSelect">
-        <option value="">Whole class</option>
-      </select>
-
+      <select id="streamSelect"><option value="">Whole class</option></select>
     </div>
 
-
-    <!-- BULK REPORT CARD DOWNLOAD -->
-    <div class="bulk-report-box">
-
-      <h2 class="bulk-report-title">
-        Bulk Report Card Download
-      </h2>
-
-      <p class="bulk-report-description">
-        Generate one PDF containing the report cards for all students currently
-        shown below. Each student's report card will occupy one A4 page.
-      </p>
-
-      <div class="bulk-report-actions">
-
-        <button
-          id="bulkDownloadBtn"
-          class="primary"
-          type="button"
-          disabled
-        >
-          Generate Bulk PDF
-        </button>
-
-        <span
-          id="bulkStudentCount"
-          class="bulk-student-count"
-        >
-          No students loaded.
-        </span>
-
-      </div>
-
-      <div id="bulkProgress">
-      </div>
-
-      <div
-        id="bulkProgressBar"
-        class="bulk-progress-bar"
-      >
-        <div
-          id="bulkProgressFill"
-          class="bulk-progress-fill"
-        ></div>
-      </div>
-
-    </div>
-
-
-    <!-- STUDENT REPORT LIST -->
     <div class="table-wrap">
-
       <table class="data-table">
-
-        <thead>
-          <tr>
-            <th>Student</th>
-            <th>Subjects recorded</th>
-            <th></th>
-          </tr>
-        </thead>
-
+        <thead><tr><th>Student</th><th>Subjects recorded</th><th>Average</th><th>Position</th><th></th></tr></thead>
         <tbody id="tableBody">
-
-          <tr>
-            <td colspan="3" class="page-loading">
-              Choose a year, term, and class to begin.
-            </td>
-          </tr>
-
+          <tr><td colspan="5" class="page-loading">Choose a year, term, and class to begin.</td></tr>
         </tbody>
-
       </table>
-
     </div>
-
   </main>
-
 </div>
 
-
-<!-- SUPABASE -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-
 <script src="../js/supabase-config.js"></script>
 <script src="../js/auth.js"></script>
 <script src="../js/admin-common.js"></script>
-
-
-<!-- PDF LIBRARIES -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-
-<!-- REPORT PAGE LOGIC -->
 <script src="../js/reports-select.js"></script>
 
 </body>
