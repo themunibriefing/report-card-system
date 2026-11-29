@@ -279,22 +279,45 @@ async function downloadWholeClass() {
         }
 
         const card = childDoc.getElementById("reportCard");
-        const pdfBlob = await childWindow.html2pdf()
+        if (!card) throw new Error("The report-card content was not found.");
+
+        // Do not silently create a clipped or multi-page report card.
+        // The compact A4 layout is designed for the school's 14-subject maximum.
+        if (card.scrollHeight > card.clientHeight + 2 ||
+            card.scrollWidth > card.clientWidth + 2) {
+          throw new Error(
+            "This student's report-card content exceeds the one-page A4 layout. " +
+            "Check unusually long subject names or school details before retrying."
+          );
+        }
+
+        const pdfWorker = childWindow.html2pdf()
           .set({
             margin: 0,
             image: { type: "jpeg", quality: 0.98 },
             html2canvas: {
-              scale: 1.5,
+              scale: 1,
               useCORS: true,
               backgroundColor: "#d9ebf9",
               logging: false,
-              windowWidth: 900
+              windowWidth: 900,
+              windowHeight: 1250,
+              scrollX: 0,
+              scrollY: 0
             },
             jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-            pagebreak: { mode: ["css", "legacy"] }
+            pagebreak: { mode: [] }
           })
           .from(card)
-          .outputPdf("blob");
+          .toPdf();
+
+        const pdf = await pdfWorker.get("pdf");
+        if (pdf.getNumberOfPages() !== 1) {
+          throw new Error(
+            "The generated PDF was not exactly one A4 page. This report card was not added to the ZIP."
+          );
+        }
+        const pdfBlob = pdf.output("blob");
 
         const filename = `${String(i + 1).padStart(2, "0")}_${safeFileName(student.full_name)}.pdf`;
         zip.file(filename, pdfBlob);

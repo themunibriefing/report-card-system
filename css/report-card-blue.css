@@ -1,10 +1,13 @@
 /* ============================================================
-   Report card — light blue paper with the school logo as a
-   faint background image.
+   Report card — light blue paper, school logo as a faint
+   background, and a compact layout that keeps the WHOLE card
+   (up to 14 subjects, head teacher's name included) on ONE page.
+
    Load this AFTER styles.css (see reports/report-card.html).
-   It only changes colours and decoration; layout and sizes still
-   come from styles.css. To remove the theme, delete the
-   <link> line that loads this file.
+
+   The same compact layout is used on screen, when printing and
+   for the "download all report cards" ZIP, so what you see on
+   screen is what you get on paper.
    ============================================================ */
 
 :root {
@@ -42,7 +45,7 @@ body {
 }
 
 /* The school logo, faint, behind everything on the card.
-   (reports/js sets --school-logo from the logo you uploaded in Settings.) */
+   (js/report-card.js sets --school-logo from the logo uploaded in Settings.) */
 .report-card::before {
   content: "";
   position: absolute;
@@ -56,13 +59,12 @@ body {
   background-position: center;
   background-size: contain;
   opacity: 0.16;
-  /* "multiply" makes a logo's white background disappear into the blue paper,
-     so only the crest itself shows through. */
+  /* "multiply" makes a logo's white background vanish into the blue paper. */
   mix-blend-mode: multiply;
   pointer-events: none;
 }
 
-/* When printing, the WHOLE sheet is blue paper. Page margins are moved
+/* When printing, the WHOLE sheet is blue paper. The page margins are moved
    inside the card (as padding) so the colour reaches the edge of the page. */
 @media print {
   @page {
@@ -79,28 +81,57 @@ body {
     background: var(--rc-paper) !important;
     border: none !important;
     border-radius: 0 !important;
-    padding: 10mm 12mm !important;
+    margin: 0 !important;
+    padding: 9mm 12mm !important;
     box-sizing: border-box;
   }
 }
 
-/* ---------- School header (flat, no gradient) ---------- */
+/* ---------- School header (flat, compact) ---------- */
 .report-card .school-header {
   background: none;
   border-bottom: 2px solid var(--rc-blue-500);
-  padding-bottom: 4px;
-  margin-bottom: 8px;
+  padding-bottom: 3px;
+  margin-bottom: 6px;
+  line-height: 1.12;
 }
 
-.report-card .school-name,
-.report-card .school-address,
-.report-card .school-contact,
-.report-card .school-email {
+.report-card .school-logo-wrapper {
+  margin-bottom: 2px;
+}
+
+.report-card .school-logo {
+  max-width: 56px;
+  max-height: 56px;
+}
+
+.report-card .school-name {
+  font-size: 1.4rem;
+  margin-bottom: 1px;
+  color: var(--rc-navy);
+}
+
+.report-card .school-address {
+  font-size: 0.8rem;
+  margin-bottom: 0;
   color: var(--rc-navy);
 }
 
 .report-card .school-motto {
+  font-size: 0.85rem;
+  margin: 1px 0 2px 0;
   color: var(--rc-blue-700);
+}
+
+.report-card .school-contact {
+  font-size: 0.78rem;
+  margin-bottom: 0;
+  color: var(--rc-navy);
+}
+
+.report-card .school-email {
+  font-size: 0.74rem;
+  color: var(--rc-navy);
 }
 
 /* ---------- Title band ---------- */
@@ -108,8 +139,9 @@ body {
   background: var(--rc-blue-200);
   color: var(--rc-navy);
   border-radius: 4px;
+  font-size: 0.86rem;
   padding: 2px 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 /* ---------- Student details ---------- */
@@ -117,8 +149,11 @@ body {
   background: var(--rc-glass);
   border: 1px solid var(--rc-blue-300);
   border-radius: 6px;
-  padding: 2px 12px;
-  margin-bottom: 12px;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  gap: 1px 24px;
+  padding: 3px 12px;
+  margin-bottom: 8px;
 }
 
 .report-card .report-student-info .label {
@@ -126,26 +161,44 @@ body {
   font-weight: 600;
 }
 
-/* ---------- Results table ---------- */
+/* ---------- Results table: fixed column widths, tight rows ---------- */
 .report-card table.report-results {
+  table-layout: fixed;
+  width: 100%;
   border-collapse: collapse;
+  border: 1px solid var(--rc-blue-300);
+  font-size: 0.82rem;
+  margin-bottom: 6px;
+}
+
+.report-card table.report-results th,
+.report-card table.report-results td {
+  padding: 4px 6px;
+  line-height: 1.2;
   border: 1px solid var(--rc-blue-300);
 }
 
 .report-card table.report-results th {
   background: var(--rc-blue-200);
   color: var(--rc-navy);
-  border: 1px solid var(--rc-blue-300);
+  font-size: 0.7rem;
 }
 
 .report-card table.report-results td {
   background: var(--rc-glass);
-  border: 1px solid var(--rc-blue-300);
 }
 
 .report-card table.report-results tbody tr:nth-child(even) td {
   background: var(--rc-glass-2);
 }
+
+.report-card table.report-results th:nth-child(1) { width: 36%; }   /* Subject  */
+.report-card table.report-results th:nth-child(2) { width: 8%;  }   /* AOI      */
+.report-card table.report-results th:nth-child(3) { width: 8%;  }   /* Exam     */
+.report-card table.report-results th:nth-child(4) { width: 9%;  }   /* Total    */
+.report-card table.report-results th:nth-child(5) { width: 8%;  }   /* Grade    */
+.report-card table.report-results th:nth-child(6) { width: 19%; }   /* Remarks  */
+.report-card table.report-results th:nth-child(7) { width: 12%; }   /* Teacher  */
 
 /* Grade column stands out */
 .report-card table.report-results td:nth-child(5) {
@@ -159,104 +212,115 @@ body {
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  margin: 0 0 8px 0;
+  gap: 4px 14px;
+  margin: 0 0 6px 0;
 }
 
 .report-card .report-average {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   color: var(--rc-navy);
   background: var(--rc-glass);
   border: 1px solid var(--rc-blue-300);
   border-radius: 4px;
-  padding: 2px 10px;
+  padding: 1px 10px;
 }
 
 .report-card .report-summary-row .report-next-term {
   margin: 0;
+  font-size: 0.8rem;
   color: var(--rc-navy);
   border-left: 4px solid var(--rc-blue-500);
   padding-left: 8px;
 }
 
-/* ---------- Grading scale ---------- */
+/* ---------- Grading scale: one tidy line ---------- */
 .report-card .grading-key {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
   background: var(--rc-glass);
   border: 1px solid var(--rc-blue-300);
   border-radius: 4px;
   color: var(--rc-navy);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  padding: 4px 6px;
+  margin: 0 0 8px 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.report-card .grading-key span {
+  white-space: nowrap;
 }
 
 .report-card .grading-key strong {
   color: var(--rc-navy);
 }
 
-/* ---------- Comments and signature ---------- */
+/* ---------- Handwritten comments ---------- */
+.report-card .report-comments {
+  margin: 0 0 4px 0;
+}
+
+.report-card .report-comments .comment-block {
+  margin: 0 0 5px 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
 .report-card .report-comments .comment-label {
   color: var(--rc-blue-700);
   font-weight: 600;
+  font-size: 0.72rem;
+  line-height: 1.1;
+  margin: 0 0 2px 0;
 }
 
-/* Keep the writing lines clearly visible for handwriting */
+/* Writing lines: tall enough to write on, clearly visible */
 .report-card .report-comments .handwritten-line {
-  border-bottom-color: var(--rc-blue-700);
+  height: 32px;
+  min-height: 32px;
+  border-bottom: 1px solid var(--rc-blue-700);
+}
+
+/* ---------- Head teacher's signature: always stays with the card ---------- */
+.report-card .report-signature {
+  margin-top: 4px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.report-card .report-signature .sig-block {
+  min-width: 180px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.report-card .report-signature img {
+  height: auto;
+  max-height: 44px;
+  max-width: 160px;
+  margin: 0 auto 2px auto;
 }
 
 .report-card .report-signature .sig-line {
   border-top-color: var(--rc-navy);
   color: var(--rc-navy);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  padding-top: 2px;
 }
 
-/* ============================================================
-   FIT ON ONE PAGE (printing only)
-   Tighter rows and fixed column widths so a card with up to 14 subjects
-   (tested up to 16 on A4) prints on a single page. The on-screen preview
-   keeps its roomier layout.
-   ============================================================ */
-@media print {
-  /* ---- results table: fixed column widths, tighter rows ---- */
-  .report-card table.report-results {
-    table-layout: fixed;
-    width: 100%;
-    margin-bottom: 6px;
-    font-size: 0.8rem;
-  }
-  .report-card table.report-results th,
-  .report-card table.report-results td {
-    padding: 3px 6px;
-    line-height: 1.2;
-  }
-  .report-card table.report-results th:nth-child(1) { width: 36%; }
-  .report-card table.report-results th:nth-child(2) { width: 8%; }
-  .report-card table.report-results th:nth-child(3) { width: 8%; }
-  .report-card table.report-results th:nth-child(4) { width: 9%; }
-  .report-card table.report-results th:nth-child(5) { width: 8%; }
-  .report-card table.report-results th:nth-child(6) { width: 19%; }
-  .report-card table.report-results th:nth-child(7) { width: 12%; }
-
-  /* ---- everything above the table ---- */
-  .report-card .school-name { font-size: 1.4rem; }
-  .report-card .school-header { margin-bottom: 6px; }
-  .report-card .report-title { margin-bottom: 6px; }
-  .report-card .report-student-info { row-gap: 1px; margin-bottom: 8px; }
-
-  /* ---- everything below the table ---- */
-  .report-card .report-summary-row { margin-bottom: 6px; }
-  .report-card .grading-key { margin-bottom: 0; }
-  .report-card .report-comments { margin-top: 8px; margin-bottom: 6px; }
-  .report-card .report-comments .comment-block { margin-bottom: 6px; }
-  .report-card .report-comments .comment-label { margin-bottom: 2px; }
-  .report-card .stamp-area { margin-top: 6px; margin-bottom: 4px; }
-  .report-card .report-signature { margin-top: 6px; }
-}
-
-
-/* Compact fixed-width card layout used by the administrator's PDF ZIP export. */
+/* Bulk ZIP export retains its existing screen-capture dimensions. */
 body.bulk-export {
   background: #d9ebf9 !important;
   margin: 0 !important;
 }
+
 body.bulk-export .report-card {
   width: 780px;
   max-width: 780px;

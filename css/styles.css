@@ -821,21 +821,6 @@ table.grading-key-table th {
   border-bottom: 1px solid var(--ink);
   box-sizing: border-box;
 }
-/* ---------------- Blank Head Teacher stamp space ---------------- */
-
-.stamp-area {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  margin-top: 18px;
-  margin-bottom: 10px;
-}
-
-.stamp-space {
-  width: 170px;
-  height: 75px;
-}
-
 .school-header {
   text-align: center;
   line-height: 1.15;
@@ -923,11 +908,13 @@ table.grading-key-table th {
 }
 
 .report-comments {
-  page-break-inside: avoid;
+  page-break-inside: auto;
+  break-inside: auto;
 }
 
 .report-signature {
-  page-break-inside: avoid;
+  page-break-inside: auto;
+  break-inside: auto;
 }
 
 
@@ -962,22 +949,6 @@ table.grading-key-table th {
 
 #headTeacherName {
   font-weight: 700;
-}
-
-
-/* Blank physical stamp area */
-
-.stamp-area {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  margin-top: 18px;
-  margin-bottom: 10px;
-}
-
-.stamp-space {
-  width: 170px;
-  height: 75px;
 }
 
 
@@ -1037,9 +1008,18 @@ table.grading-key-table th {
     page-break-after: auto;
   }
 
-  .grading-key,
-  .report-comments,
-  .report-signature {
-    page-break-inside: avoid;
-  }
+  .grading-key {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.report-comments {
+  page-break-inside: auto;
+  break-inside: auto;
+}
+
+#headTeacherDetails {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
 }
