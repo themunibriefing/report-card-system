@@ -4,9 +4,11 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Classes — Canaan Progressive Schools</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../css/styles.css" />
+
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#102f87">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 </head>
 <body>
 
@@ -111,5 +113,18 @@
 <script src="../js/admin-common.js"></script>
 <script src="../js/classes.js"></script>
 
+
+<script>
+(() => {
+  if (!('serviceWorker' in navigator)) return;
+  const parts = location.pathname.split('/').filter(Boolean);
+  const section = parts.length > 1 ? parts[parts.length - 2] : '';
+  const base = ['admin', 'teacher', 'reports'].includes(section) ? '../' : './';
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(base + 'sw.js', { scope: base })
+      .catch(error => console.warn('App offline support could not be enabled:', error));
+  });
+})();
+</script>
 </body>
 </html>

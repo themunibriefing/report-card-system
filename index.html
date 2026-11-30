@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Canaan Progressive Schools — Report Card System</title>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#102f87">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 </head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -24,6 +28,19 @@
     window.location.href =
       profile.role === "admin" ? "admin/dashboard.html" : "teacher/dashboard.html";
   })();
+</script>
+
+<script>
+(() => {
+  if (!('serviceWorker' in navigator)) return;
+  const parts = location.pathname.split('/').filter(Boolean);
+  const section = parts.length > 1 ? parts[parts.length - 2] : '';
+  const base = ['admin', 'teacher', 'reports'].includes(section) ? '../' : './';
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(base + 'sw.js', { scope: base })
+      .catch(error => console.warn('App offline support could not be enabled:', error));
+  });
+})();
 </script>
 </body>
 </html>
