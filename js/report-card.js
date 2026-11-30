@@ -244,6 +244,55 @@ async function loadReportCard() {
     const marks = marksResult.data || [];
 
     // ========================================================
+    // EVERY SUBJECT THE CLASS TAKES
+    // The card lists all of the class's subjects (from the
+    // teacher assignments), not only the ones that have marks.
+    // A subject with no marks yet shows dashes and is NOT
+    // counted in the average (see the ranking function).
+    // ========================================================
+
+    const tableRows = [];
+    const seenSubjects = new Set();
+
+    marks.forEach(mark => {
+      seenSubjects.add(mark.subject_id);
+      tableRows.push({
+        name: mark.subjects && mark.subjects.name ? mark.subjects.name : "—",
+        mark: mark
+      });
+    });
+
+    try {
+      const assignedResult = await supabaseClient
+        .from("teacher_assignments")
+        .select("subject_id, stream_id, subjects(name, is_active)")
+        .eq("class_id", student.class_id)
+        .eq("academic_year_id", yearId);
+
+      if (!assignedResult.error && assignedResult.data) {
+        assignedResult.data.forEach(a => {
+          const forThisStream = !a.stream_id || a.stream_id === student.stream_id;
+          const active = !a.subjects || a.subjects.is_active !== false;
+
+          if (forThisStream && active && !seenSubjects.has(a.subject_id)) {
+            seenSubjects.add(a.subject_id);
+            tableRows.push({
+              name: a.subjects && a.subjects.name ? a.subjects.name : "—",
+              mark: null
+            });
+          }
+        });
+      }
+    } catch (subjectError) {
+      console.warn("Could not load the class subject list:", subjectError);
+    }
+
+    tableRows.sort((a, b) => a.name.localeCompare(b.name));
+
+    // Used by the layout (css/report-card-blue.css) to keep many subjects on one page.
+    reportCard.dataset.rows = String(tableRows.length);
+
+    // ========================================================
     // SCHOOL INFORMATION
     // ========================================================
 
@@ -469,7 +518,7 @@ async function loadReportCard() {
     // NO MARKS
     // --------------------------------------------------------
 
-    if (marks.length === 0) {
+    if (tableRows.length === 0) {
 
       body.innerHTML = `
         <tr>
@@ -580,8 +629,10 @@ async function loadReportCard() {
       // BUILD RESULTS TABLE
       // ======================================================
 
-      body.innerHTML = marks
-        .map(mark => {
+      body.innerHTML = tableRows
+        .map(item => {
+
+          const mark = item.mark || {};
 
           const teacherName =
             teacherMap[mark.entered_by] || "";
@@ -592,11 +643,7 @@ async function loadReportCard() {
           const remark =
             getRemark(mark.grade);
 
-          const subjectName =
-            mark.subjects &&
-            mark.subjects.name
-              ? mark.subjects.name
-              : "—";
+          const subjectName = item.name;
 
           return `
             <tr>
@@ -660,6 +707,7 @@ async function loadReportCard() {
           if (mine) {
             statsEl.innerHTML =
               "Average: <strong>" + Number(mine.average).toFixed(1) + "</strong>" +
+              " <span class=\"avg-note\">(" + mine.subjects_count + (mine.subjects_count === 1 ? " subject" : " subjects") + " scored)</span>" +
               " &nbsp;|&nbsp; Position: <strong>" + mine.rank_position + " of " + mine.ranked_count + "</strong>";
             statsEl.style.display = "block";
           }

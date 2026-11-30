@@ -68,6 +68,7 @@ body {
    inside the card (as padding) so the colour reaches the edge of the page. */
 @media print {
   @page {
+    size: A4 portrait;
     margin: 0;
   }
 
@@ -82,8 +83,17 @@ body {
     border: none !important;
     border-radius: 0 !important;
     margin: 0 !important;
-    padding: 9mm 12mm !important;
+    padding: 17mm 16mm !important;
     box-sizing: border-box;
+    min-height: 296mm;   /* one A4 sheet (297 mm) */
+    display: flex !important;   /* !important: the page sets display inline */
+    flex-direction: column;
+  }
+
+  /* ...but keep the card hidden until the page has finished loading it */
+  .report-card[style*="display: none"],
+  .report-card[style*="display:none"] {
+    display: none !important;
   }
 }
 
@@ -97,12 +107,12 @@ body {
 }
 
 .report-card .school-logo-wrapper {
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .report-card .school-logo {
-  max-width: 56px;
-  max-height: 56px;
+  max-width: 92px;
+  max-height: 92px;
 }
 
 .report-card .school-name {
@@ -173,7 +183,7 @@ body {
 
 .report-card table.report-results th,
 .report-card table.report-results td {
-  padding: 4px 6px;
+  padding: var(--rc-row-pad, 4px) 6px;
   line-height: 1.2;
   border: 1px solid var(--rc-blue-300);
 }
@@ -315,7 +325,74 @@ body {
   padding-top: 2px;
 }
 
-/* Bulk ZIP export retains its existing screen-capture dimensions. */
+/* ============================================================
+   BALANCE: about 85% of the paper is used, the rest is blue margin.
+   - Fewer subjects  -> roomier rows and taller handwriting lines.
+   - Many subjects   -> rows tighten and margins shrink so that up to
+                        14 subjects (and the head teacher's name)
+                        still fit on ONE page.
+   js/report-card.js sets data-rows = number of subjects on the card.
+   ============================================================ */
+
+/* Row height by number of subjects */
+.report-card                                  { --rc-row-pad: 6px; }
+.report-card[data-rows="9"],
+.report-card[data-rows="10"]                  { --rc-row-pad: 5px; }
+.report-card[data-rows="11"],
+.report-card[data-rows="12"]                  { --rc-row-pad: 4px; }
+.report-card[data-rows="13"],
+.report-card[data-rows="14"],
+.report-card[data-rows="15"],
+.report-card[data-rows="16"],
+.report-card[data-rows="17"],
+.report-card[data-rows="18"]                  { --rc-row-pad: 3px; }
+.report-card[data-rows="1"],
+.report-card[data-rows="2"],
+.report-card[data-rows="3"],
+.report-card[data-rows="4"],
+.report-card[data-rows="5"],
+.report-card[data-rows="6"],
+.report-card[data-rows="7"],
+.report-card[data-rows="8"]                   { --rc-row-pad: 8px; }
+
+/* Spare height goes to the handwriting lines; the signature sits at the bottom */
+@media print {
+  .report-card .report-comments {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .report-card .report-comments .comment-block {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    max-height: 120px;
+  }
+
+  .report-card .report-comments .handwritten-line {
+    flex: 1 1 auto;
+  }
+
+  .report-card .report-signature {
+    margin-top: auto;
+  }
+
+  /* Dense cards use more of the sheet */
+  .report-card[data-rows="13"],
+  .report-card[data-rows="14"],
+  .report-card[data-rows="15"],
+  .report-card[data-rows="16"],
+  .report-card[data-rows="17"],
+  .report-card[data-rows="18"] {
+    padding: 11mm 13mm !important;
+  }
+}
+
+/* ============================================================
+   Bulk ZIP export: each card is captured as one A4-shaped page
+   (780 px wide x 1103 px tall). Same balance as printing.
+   ============================================================ */
 body.bulk-export {
   background: #d9ebf9 !important;
   margin: 0 !important;
@@ -324,8 +401,46 @@ body.bulk-export {
 body.bulk-export .report-card {
   width: 780px;
   max-width: 780px;
+  min-height: 1103px;
   margin: 0;
-  padding: 28px 34px;
+  padding: 62px 54px;
   box-sizing: border-box;
   border-radius: 0;
+  display: flex !important;
+  flex-direction: column;
+}
+
+body.bulk-export .report-card[style*="display: none"],
+body.bulk-export .report-card[style*="display:none"] {
+  display: none !important;
+}
+
+body.bulk-export .report-card[data-rows="13"],
+body.bulk-export .report-card[data-rows="14"],
+body.bulk-export .report-card[data-rows="15"],
+body.bulk-export .report-card[data-rows="16"],
+body.bulk-export .report-card[data-rows="17"],
+body.bulk-export .report-card[data-rows="18"] {
+  padding: 40px 44px;
+}
+
+body.bulk-export .report-card .report-comments {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+body.bulk-export .report-card .report-comments .comment-block {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 120px;
+}
+
+body.bulk-export .report-card .report-comments .handwritten-line {
+  flex: 1 1 auto;
+}
+
+body.bulk-export .report-card .report-signature {
+  margin-top: auto;
 }

@@ -47,7 +47,7 @@ async function loadLookups() {
 
   if (years.length === 0 || classes.length === 0 || subjects.length === 0) {
     alertBox.innerHTML = `<div class="alert error">Add at least one academic year (with terms), class and subject first.</div>`;
-    marksBody.innerHTML = `<tr><td colspan="5"><div class="empty-state">Nothing to enter marks for yet.</div></td></tr>`;
+    marksBody.innerHTML = `<tr><td colspan="6"><div class="empty-state">Nothing to enter marks for yet.</div></td></tr>`;
     return;
   }
 
@@ -92,10 +92,10 @@ async function loadMarksGrid() {
   alertBox.innerHTML = "";
   rows = [];
   if (!classSelect.value || !subjectSelect.value || !termSelect.value) {
-    marksBody.innerHTML = `<tr><td colspan="5"><div class="empty-state">This academic year has no terms yet — add them on the Terms page.</div></td></tr>`;
+    marksBody.innerHTML = `<tr><td colspan="6"><div class="empty-state">This academic year has no terms yet — add them on the Terms page.</div></td></tr>`;
     return;
   }
-  marksBody.innerHTML = `<tr><td colspan="5" class="page-loading">Loading…</td></tr>`;
+  marksBody.innerHTML = `<tr><td colspan="6" class="page-loading">Loading…</td></tr>`;
 
   const subjectId = subjectSelect.value;
   const classId = classSelect.value;
@@ -133,11 +133,11 @@ async function loadMarksGrid() {
 
   const { data: students, error: studErr } = await studentQuery;
   if (studErr) {
-    marksBody.innerHTML = `<tr><td colspan="5"><div class="empty-state">${escapeHtml(studErr.message)}</div></td></tr>`;
+    marksBody.innerHTML = `<tr><td colspan="6"><div class="empty-state">${escapeHtml(studErr.message)}</div></td></tr>`;
     return;
   }
   if (students.length === 0) {
-    marksBody.innerHTML = `<tr><td colspan="5"><div class="empty-state">No active students in this class yet.</div></td></tr>`;
+    marksBody.innerHTML = `<tr><td colspan="6"><div class="empty-state">No active students in this class yet.</div></td></tr>`;
     return;
   }
 
@@ -161,6 +161,7 @@ async function loadMarksGrid() {
       ai_score: m && m.ai_score !== null ? m.ai_score : "",
       exam_score: m && m.exam_score !== null ? m.exam_score : "",
       hasMark: !!m,
+      markId: m ? m.id : null,
       enteredBy: m ? m.entered_by : undefined,
     };
   });
@@ -181,6 +182,7 @@ function renderGrid() {
       <td><input type="number" min="0" max="${markSettings.exam_max}" step="0.5" value="${r.exam_score}" placeholder="—" data-field="exam" style="${cell}" /></td>
       <td class="row-total">${any ? total : "—"}</td>
       <td class="row-grade">${any ? gradeFor(total) : "—"}</td>
+      <td>${r.markId ? `<button type="button" class="text-link danger" data-delete-mark="${i}">Delete</button>` : ""}</td>
     </tr>`;
     })
     .join("");
@@ -277,4 +279,31 @@ setupMarksExcel({
     });
     renderGrid();
   },
+});
+
+// ------------------------------------------------------------
+// Delete a wrongly entered mark (removes that student's saved
+// AI and Exam for this subject and term).
+// ------------------------------------------------------------
+marksBody.addEventListener("click", async (e) => {
+  const idx = e.target.dataset.deleteMark;
+  if (idx === undefined) return;
+
+  const r = rows[Number(idx)];
+  if (!r || !r.markId) return;
+
+    const termName = termSelect.options[termSelect.selectedIndex].text.replace(" (current)", "");
+
+  if (!confirm(`Delete ${r.full_name}'s saved marks for ${subjectSelect.options[subjectSelect.selectedIndex].text} (${termName})?\n\nBoth the AI and Exam scores are removed, and the subject will show dashes on their report card. You can enter new marks afterwards.`)) return;
+
+  alertBox.innerHTML = "";
+  const { error } = await supabaseClient.from("marks").delete().eq("id", r.markId);
+
+  if (error) {
+    alertBox.innerHTML = `<div class="alert error">Couldn't delete the marks: ${escapeHtml(error.message)}</div>`;
+    return;
+  }
+
+  alertBox.innerHTML = `<div class="alert success">${escapeHtml(r.full_name)}'s marks were deleted.</div>`;
+  await loadMarksGrid();
 });
