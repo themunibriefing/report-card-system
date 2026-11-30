@@ -1,4 +1,4 @@
-const CACHE_NAME = "canaan-schools-reports-v1";
+const CACHE_NAME = "canaan-schools-reports-v2";
 const APP_SHELL = [
   "./manifest.webmanifest",
   "./icons/icon-192.png",
