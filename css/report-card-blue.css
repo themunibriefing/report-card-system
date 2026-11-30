@@ -155,20 +155,46 @@ body {
 }
 
 /* ---------- Student details ---------- */
+/* Row 1: Name | Gender | Class      Row 2: Stream | Year | Term
+   Row 3: Position, centred across the whole section.
+   Every detail is "Label: Value" on one line. */
 .report-card .report-student-info {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
   background: var(--rc-glass);
   border: 1px solid var(--rc-blue-300);
   border-radius: 6px;
   font-size: 0.84rem;
   line-height: 1.25;
-  gap: 1px 24px;
-  padding: 3px 12px;
+  gap: 2px 14px;
+  padding: 3px 12px 4px 12px;
   margin-bottom: 8px;
+}
+
+.report-card .report-student-info .student-details-title {
+  grid-column: 1 / -1;
+  text-align: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+  color: var(--rc-blue-700);
+}
+
+.report-card .report-student-info .sd-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.report-card .report-student-info .sd-position {
+  grid-column: 1 / -1;
+  text-align: center;
 }
 
 .report-card .report-student-info .label {
   color: var(--rc-blue-700);
   font-weight: 600;
+  margin-right: 4px;
 }
 
 /* ---------- Results table: fixed column widths, tight rows ---------- */
@@ -317,12 +343,14 @@ body {
   margin: 0 auto 2px auto;
 }
 
+/* No signature line: just the head teacher's name and title,
+   sitting a little lower than before. */
 .report-card .report-signature .sig-line {
-  border-top-color: var(--rc-navy);
+  border-top: none !important;
   color: var(--rc-navy);
   font-size: 0.78rem;
   line-height: 1.2;
-  padding-top: 2px;
+  padding-top: 14px;
 }
 
 /* ============================================================
@@ -385,7 +413,7 @@ body {
   .report-card[data-rows="16"],
   .report-card[data-rows="17"],
   .report-card[data-rows="18"] {
-    padding: 11mm 13mm !important;
+    padding: 9mm 13mm !important;
   }
 }
 
@@ -421,7 +449,7 @@ body.bulk-export .report-card[data-rows="15"],
 body.bulk-export .report-card[data-rows="16"],
 body.bulk-export .report-card[data-rows="17"],
 body.bulk-export .report-card[data-rows="18"] {
-  padding: 40px 44px;
+  padding: 32px 44px;
 }
 
 body.bulk-export .report-card .report-comments {

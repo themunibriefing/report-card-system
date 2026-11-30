@@ -16,8 +16,8 @@
   --success: #3d6b4c;
   --success-bg: #e9f1ea;
 
-  --font-display: "Trebuchet MS", Arial, sans-serif;
-  --font-body: "Trebuchet MS", Arial, sans-serif;
+  --font-display: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Tahoma, sans-serif;
+  --font-body: "Trebuchet MS", "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Tahoma, sans-serif;
 
   --radius: 4px;
   --shadow: 0 1px 2px rgba(20, 38, 31, 0.08);

@@ -491,10 +491,15 @@ async function loadReportCard() {
           ? student.streams.name
           : "";
 
-      infoClass.textContent =
-        streamName
-          ? `${className} ${streamName}`
-          : className;
+      infoClass.textContent = className;
+
+      const infoStream =
+        document.getElementById("infoStream");
+
+      if (infoStream) {
+        infoStream.textContent =
+          streamName || "—";
+      }
     }
 
     // ========================================================
@@ -584,7 +589,7 @@ async function loadReportCard() {
       function getInitials(name) {
 
         if (!name) {
-          return "—";
+          return "";
         }
 
         return name
@@ -621,7 +626,7 @@ async function loadReportCard() {
             return "Elementary";
 
           default:
-            return "—";
+            return "";
         }
       }
 
@@ -653,19 +658,19 @@ async function loadReportCard() {
               </td>
 
               <td class="num">
-                ${mark.ai_score ?? "—"}
+                ${mark.ai_score ?? ""}
               </td>
 
               <td class="num">
-                ${mark.exam_score ?? "—"}
+                ${mark.exam_score ?? ""}
               </td>
 
               <td class="num">
-                ${mark.total ?? "—"}
+                ${mark.total ?? ""}
               </td>
 
               <td class="num">
-                ${escapeHtml(mark.grade || "—")}
+                ${escapeHtml(mark.grade || "")}
               </td>
 
               <td>
@@ -705,10 +710,20 @@ async function loadReportCard() {
           const mine = rankResult.data.find(r => r.student_id === studentId);
 
           if (mine) {
+            // Printed card: the average only. (The class position is shown
+            // in the student details, and the count of scored subjects is not shown.)
             statsEl.innerHTML =
-              "Average: <strong>" + Number(mine.average).toFixed(1) + "</strong>" +
-              " <span class=\"avg-note\">(" + mine.subjects_count + (mine.subjects_count === 1 ? " subject" : " subjects") + " scored)</span>" +
-              " &nbsp;|&nbsp; Position: <strong>" + mine.rank_position + " of " + mine.ranked_count + "</strong>";
+              "Average: <strong>" + Number(mine.average).toFixed(1) + "</strong>";
+
+            const infoPosition = document.getElementById("infoPosition");
+            const positionRow = document.getElementById("positionRow");
+
+            if (infoPosition && positionRow) {
+              infoPosition.textContent =
+                mine.rank_position + " of " + mine.ranked_count;
+              positionRow.style.display = "block";
+            }
+
             statsEl.style.display = "block";
           }
         }

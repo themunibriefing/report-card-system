@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>App icon maker — Canaan Schools Reports</title>
+<style>
+  body { font-family: "Trebuchet MS", Tahoma, sans-serif; background:#f6f4ee; color:#14261f; margin:0; padding:28px; }
+  .wrap { max-width: 820px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 6px; }
+  p.lead { margin: 0 0 20px; color:#3c4a42; }
+  .panel { background:#fff; border:1px solid #d8d3c4; border-radius:6px; padding:18px 20px; margin-bottom:18px; }
+  label { display:inline-block; margin-right:14px; font-size:.92rem; }
+  input[type=file] { font-size:.95rem; }
+  .row { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-end; }
+  .icon { text-align:center; font-size:.8rem; color:#3c4a42; }
+  .icon canvas { display:block; border:1px solid #d8d3c4; background:#fff; margin-bottom:6px; image-rendering:auto; }
+  .icon a { display:inline-block; margin-top:2px; padding:5px 10px; background:#14261f; color:#f6f4ee; border-radius:4px; text-decoration:none; font-size:.78rem; }
+  button { background:#14261f; color:#f6f4ee; border:0; border-radius:4px; padding:10px 16px; font-size:.95rem; cursor:pointer; font-family:inherit; }
+  button:disabled { opacity:.5; cursor:default; }
+  .note { font-size:.85rem; color:#3c4a42; margin-top:10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>App icon maker</h1>
+  <p class="lead">Turns your school logo into the app icons for <strong>Canaan Schools Reports</strong>. Everything happens in your browser — the logo is not uploaded anywhere.</p>
+
+  <div class="panel">
+    <p style="margin-top:0"><strong>1.</strong> Choose your school logo (PNG, JPG or SVG; a square or near-square picture works best).</p>
+    <input type="file" id="logoFile" accept="image/*" />
+    <div style="margin-top:14px">
+      <label><input type="checkbox" id="autoBg" checked /> Match the logo's background colour</label>
+      <label>Or pick a colour: <input type="color" id="bgColor" value="#ffffff" /></label>
+    </div>
+  </div>
+
+  <div class="panel" id="resultPanel" style="display:none">
+    <p style="margin-top:0"><strong>2.</strong> Check the icons, then download all five.</p>
+    <div class="row" id="icons"></div>
+    <p style="margin:16px 0 0"><button id="downloadAll" disabled>Download all 5 icons</button></p>
+    <p class="note">
+      3. Put the 5 downloaded files into the <strong>icons</strong> folder of your project
+      (replace the ones already there), then commit and push to GitHub.<br />
+      If your browser asks, allow it to download multiple files.
+    </p>
+  </div>
+</div>
+
+<script>
+  // name, size, how much of the square the logo may fill
+  const SPECS = [
+    { file: "icon-192.png",           size: 192, fill: 0.84, label: "icon-192.png" },
+    { file: "icon-512.png",           size: 512, fill: 0.84, label: "icon-512.png" },
+    { file: "icon-maskable-512.png",  size: 512, fill: 0.60, label: "icon-maskable-512.png (safe zone)" },
+    { file: "apple-touch-icon.png",   size: 180, fill: 0.80, label: "apple-touch-icon.png (iPhone)" },
+    { file: "favicon-48.png",         size: 48,  fill: 0.92, label: "favicon-48.png" },
+  ];
+
+  const logoFile = document.getElementById("logoFile");
+  const autoBg = document.getElementById("autoBg");
+  const bgColor = document.getElementById("bgColor");
+  const iconsEl = document.getElementById("icons");
+  const resultPanel = document.getElementById("resultPanel");
+  const downloadAll = document.getElementById("downloadAll");
+  let img = null;
+
+  // Look at the four corners of the logo: if they are solid and similar, use that colour.
+  function detectBackground(image) {
+    const c = document.createElement("canvas"); c.width = image.naturalWidth || 200; c.height = image.naturalHeight || 200;
+    const x = c.getContext("2d"); x.drawImage(image, 0, 0, c.width, c.height);
+    const pts = [[1, 1], [c.width - 2, 1], [1, c.height - 2], [c.width - 2, c.height - 2]];
+    const px = pts.map(([a, b]) => x.getImageData(a, b, 1, 1).data);
+    if (px.some((p) => p[3] < 200)) return "#ffffff";            // transparent corners -> white
+    const close = px.every((p) => Math.abs(p[0] - px[0][0]) < 18 && Math.abs(p[1] - px[0][1]) < 18 && Math.abs(p[2] - px[0][2]) < 18);
+    if (!close) return "#ffffff";
+    const hex = (n) => n.toString(16).padStart(2, "0");
+    return "#" + hex(px[0][0]) + hex(px[0][1]) + hex(px[0][2]);
+  }
+
+  function render() {
+    if (!img) return;
+    const bg = autoBg.checked ? detectBackground(img) : bgColor.value;
+    if (autoBg.checked) bgColor.value = bg;
+    iconsEl.innerHTML = "";
+    SPECS.forEach((s) => {
+      const c = document.createElement("canvas"); c.width = s.size; c.height = s.size;
+      const x = c.getContext("2d");
+      x.fillStyle = bg; x.fillRect(0, 0, s.size, s.size);
+      const iw = img.naturalWidth || 200, ih = img.naturalHeight || 200;
+      const scale = Math.min((s.size * s.fill) / iw, (s.size * s.fill) / ih);
+      const w = iw * scale, h = ih * scale;
+      x.imageSmoothingQuality = "high";
+      x.drawImage(img, (s.size - w) / 2, (s.size - h) / 2, w, h);
+      c.style.width = Math.min(s.size, 140) + "px"; c.style.height = Math.min(s.size, 140) + "px";
+      c.dataset.file = s.file;
+
+      const box = document.createElement("div"); box.className = "icon";
+      box.appendChild(c);
+      const cap = document.createElement("div"); cap.textContent = s.label; box.appendChild(cap);
+      const a = document.createElement("a"); a.textContent = "Download"; a.download = s.file; a.href = c.toDataURL("image/png");
+      box.appendChild(a);
+      iconsEl.appendChild(box);
+    });
+    resultPanel.style.display = "block";
+    downloadAll.disabled = false;
+  }
+
+  logoFile.addEventListener("change", () => {
+    const f = logoFile.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const im = new Image();
+    im.onload = () => { img = im; render(); };
+    im.onerror = () => alert("That file couldn't be read as a picture. Please choose a PNG, JPG or SVG.");
+    im.src = url;
+  });
+  autoBg.addEventListener("change", render);
+  bgColor.addEventListener("input", () => { autoBg.checked = false; render(); });
+
+  downloadAll.addEventListener("click", () => {
+    const links = iconsEl.querySelectorAll("a");
+    links.forEach((a, i) => setTimeout(() => a.click(), i * 350));
+  });
+</script>
+</body>
+</html>

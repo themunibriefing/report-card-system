@@ -1,42 +1,38 @@
-const CACHE_NAME = "canaan-schools-reports-v2";
-const APP_SHELL = [
-  "./manifest.webmanifest",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
-  "./icons/maskable-512.png",
-  "./icons/apple-touch-icon.png"
-];
+// Canaan Schools Reports — service worker.
+//
+// It exists so browsers will offer "Install app". It deliberately caches
+// NOTHING: every page, script and database request always comes live from the
+// network, so you never see stale marks, stale code after an update, or a
+// stale sign-in state.
+//
+// The only thing it adds: if the device is offline when a page is opened, it
+// shows a short "You're offline" message instead of the browser's error screen.
 
-self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
-});
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
-self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key.startsWith("canaan-schools-reports-") && key !== CACHE_NAME).map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
+const OFFLINE_PAGE = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canaan Schools Reports — offline</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+       background:#f6f4ee;color:#14261f;font-family:"Trebuchet MS",Tahoma,sans-serif;text-align:center;padding:24px}
+  h1{font-size:1.4rem;margin:0 0 8px}
+  p{margin:0 0 18px;color:#3c4a42}
+  button{background:#14261f;color:#f6f4ee;border:0;border-radius:4px;padding:10px 18px;font-size:1rem;cursor:pointer}
+</style></head>
+<body><div>
+  <h1>You're offline</h1>
+  <p>Canaan Schools Reports needs an internet connection. Check your connection and try again.</p>
+  <button onclick="location.reload()">Try again</button>
+</div></body></html>`;
 
-self.addEventListener("fetch", event => {
-  const request = event.request;
-  if (request.method !== "GET") return;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  // Do not cache HTML, authentication pages, or data/API requests.
-  if (!/\.(?:css|js|png|jpg|jpeg|webp|svg|ico|woff2?)$/i.test(url.pathname)) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    try {
-      const response = await fetch(request);
-      if (response && response.ok) cache.put(request, response.clone());
-      return response;
-    } catch (error) {
-      const cached = await cache.match(request);
-      if (cached) return cached;
-      throw error;
-    }
-  })());
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return; // everything else goes straight to the network
+  event.respondWith(
+    fetch(event.request).catch(
+      () => new Response(OFFLINE_PAGE, { headers: { "Content-Type": "text/html; charset=utf-8" } })
+    )
+  );
 });
