@@ -83,7 +83,7 @@ body {
     border: none !important;
     border-radius: 0 !important;
     margin: 0 !important;
-    padding: 17mm 16mm !important;
+    padding: 10mm 14mm !important;
     box-sizing: border-box;
     min-height: 296mm;   /* one A4 sheet (297 mm) */
     display: flex !important;   /* !important: the page sets display inline */
@@ -354,48 +354,68 @@ body {
 }
 
 /* ============================================================
-   BALANCE: about 85% of the paper is used, the rest is blue margin.
-   - Fewer subjects  -> roomier rows and taller handwriting lines.
-   - Many subjects   -> rows tighten and margins shrink so that up to
-                        14 subjects (and the head teacher's name)
-                        still fit on ONE page.
-   js/report-card.js sets data-rows = number of subjects on the card.
+   BALANCE
+   The card is one A4 sheet. Room is shared out by the number of
+   subjects on it (js/report-card.js sets data-rows):
+     - the results table gets the biggest share (taller rows)
+     - the two comment boxes stay a comfortable fixed height
+     - the head teacher's name sits at the bottom
+   The sizes per subject count are set in the table at the end of
+   this section: --rc-row-pad (row height) and --rc-comment-h.
    ============================================================ */
 
-/* Row height by number of subjects */
-.report-card                                  { --rc-row-pad: 6px; }
-.report-card[data-rows="9"],
-.report-card[data-rows="10"]                  { --rc-row-pad: 5px; }
-.report-card[data-rows="11"],
-.report-card[data-rows="12"]                  { --rc-row-pad: 4px; }
-.report-card[data-rows="13"],
-.report-card[data-rows="14"],
-.report-card[data-rows="15"],
-.report-card[data-rows="16"],
-.report-card[data-rows="17"],
-.report-card[data-rows="18"]                  { --rc-row-pad: 3px; }
-.report-card[data-rows="1"],
-.report-card[data-rows="2"],
-.report-card[data-rows="3"],
-.report-card[data-rows="4"],
-.report-card[data-rows="5"],
-.report-card[data-rows="6"],
-.report-card[data-rows="7"],
-.report-card[data-rows="8"]                   { --rc-row-pad: 8px; }
+.report-card {
+  --rc-row-pad: 6px;
+  --rc-comment-h: 80px;
+}
 
-/* Spare height goes to the handwriting lines; the signature sits at the bottom */
+/* A busy card (12+ subjects) uses a slightly smaller logo so the table can have taller rows */
+.report-card[data-rows="12"] .school-logo,
+.report-card[data-rows="13"] .school-logo,
+.report-card[data-rows="14"] .school-logo,
+.report-card[data-rows="15"] .school-logo,
+.report-card[data-rows="16"] .school-logo,
+.report-card[data-rows="17"] .school-logo,
+.report-card[data-rows="18"] .school-logo {
+  max-width: 76px;
+  max-height: 76px;
+}
+
+/* Sizes per number of subjects (measured against a real 14-subject card).
+   Fewer subjects -> taller rows and bigger comment boxes; more subjects -> tighter. */
+.report-card[data-rows="1"] { --rc-row-pad: 12px; --rc-comment-h: 130px; }
+.report-card[data-rows="2"] { --rc-row-pad: 12px; --rc-comment-h: 130px; }
+.report-card[data-rows="3"] { --rc-row-pad: 12px; --rc-comment-h: 130px; }
+.report-card[data-rows="4"] { --rc-row-pad: 12px; --rc-comment-h: 130px; }
+.report-card[data-rows="5"] { --rc-row-pad: 12px; --rc-comment-h: 130px; }
+.report-card[data-rows="6"] { --rc-row-pad: 12px; --rc-comment-h: 126px; }
+.report-card[data-rows="7"] { --rc-row-pad: 12px; --rc-comment-h: 106px; }
+.report-card[data-rows="8"] { --rc-row-pad: 12px; --rc-comment-h: 84px; }
+.report-card[data-rows="9"] { --rc-row-pad: 12px; --rc-comment-h: 64px; }
+.report-card[data-rows="10"] { --rc-row-pad: 10px; --rc-comment-h: 64px; }
+.report-card[data-rows="11"] { --rc-row-pad: 8px; --rc-comment-h: 72px; }
+.report-card[data-rows="12"] { --rc-row-pad: 8px; --rc-comment-h: 64px; }
+.report-card[data-rows="13"] { --rc-row-pad: 6px; --rc-comment-h: 72px; }
+.report-card[data-rows="14"] { --rc-row-pad: 5px; --rc-comment-h: 72px; }
+.report-card[data-rows="15"] { --rc-row-pad: 4px; --rc-comment-h: 72px; }
+.report-card[data-rows="16"] { --rc-row-pad: 4px; --rc-comment-h: 64px; }
+.report-card[data-rows="17"] { --rc-row-pad: 3px; --rc-comment-h: 72px; }
+.report-card[data-rows="18"] { --rc-row-pad: 3px; --rc-comment-h: 64px; }
+/* 19 or more subjects: tightest sizes (may need a second page) */
+.report-card[data-rows="19"], .report-card[data-rows="20"], .report-card[data-rows="21"], .report-card[data-rows="22"] { --rc-row-pad: 2px; --rc-comment-h: 56px; }
+
 @media print {
   .report-card .report-comments {
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
+    flex: 0 0 auto;
+    display: block;
   }
 
   .report-card .report-comments .comment-block {
-    flex: 1 1 0;
     display: flex;
     flex-direction: column;
-    max-height: 120px;
+    flex: none;
+    height: var(--rc-comment-h);
+    max-height: none;
   }
 
   .report-card .report-comments .handwritten-line {
@@ -404,16 +424,6 @@ body {
 
   .report-card .report-signature {
     margin-top: auto;
-  }
-
-  /* Dense cards use more of the sheet */
-  .report-card[data-rows="13"],
-  .report-card[data-rows="14"],
-  .report-card[data-rows="15"],
-  .report-card[data-rows="16"],
-  .report-card[data-rows="17"],
-  .report-card[data-rows="18"] {
-    padding: 9mm 13mm !important;
   }
 }
 
@@ -431,7 +441,7 @@ body.bulk-export .report-card {
   max-width: 780px;
   min-height: 1103px;
   margin: 0;
-  padding: 62px 54px;
+  padding: 38px 50px;
   box-sizing: border-box;
   border-radius: 0;
   display: flex !important;
@@ -443,26 +453,17 @@ body.bulk-export .report-card[style*="display:none"] {
   display: none !important;
 }
 
-body.bulk-export .report-card[data-rows="13"],
-body.bulk-export .report-card[data-rows="14"],
-body.bulk-export .report-card[data-rows="15"],
-body.bulk-export .report-card[data-rows="16"],
-body.bulk-export .report-card[data-rows="17"],
-body.bulk-export .report-card[data-rows="18"] {
-  padding: 32px 44px;
-}
-
 body.bulk-export .report-card .report-comments {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
+  flex: 0 0 auto;
+  display: block;
 }
 
 body.bulk-export .report-card .report-comments .comment-block {
-  flex: 1 1 0;
   display: flex;
   flex-direction: column;
-  max-height: 120px;
+  flex: none;
+  height: var(--rc-comment-h);
+  max-height: none;
 }
 
 body.bulk-export .report-card .report-comments .handwritten-line {
